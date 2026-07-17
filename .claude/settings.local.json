@@ -1,0 +1,8 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(python3 scripts/run_headless.py*)",
+      "Bash(claude -p*)"
+    ]
+  }
+}

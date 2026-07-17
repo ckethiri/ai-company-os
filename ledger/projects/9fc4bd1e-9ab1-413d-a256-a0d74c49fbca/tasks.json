@@ -1,0 +1,38 @@
+{
+  "run_id": "9fc4bd1e-9ab1-413d-a256-a0d74c49fbca",
+  "brief": "Build a tiny static HTML page that says Project Three.",
+  "status": "done",
+  "team_shape": {
+    "frontend_dev": true,
+    "backend_dev": false,
+    "qa": false,
+    "ui_ux_designer": false
+  },
+  "tasks": [
+    {
+      "id": "t1",
+      "title": "Build self-contained index.html with semantic HTML5 structure and inline CSS displaying 'Project Three'",
+      "owner": "frontend_dev",
+      "depends_on": [],
+      "status": "done",
+      "attempt": 1,
+      "model": "sonnet",
+      "output_ref": "artifact/frontend/index.html",
+      "instance_id": "frontend_dev#1",
+      "history": [
+        {
+          "attempt": 1,
+          "instance_id": "frontend_dev#1",
+          "model": "sonnet",
+          "dev_summary": "Built a self-contained index.html with semantic HTML5 structure and inline CSS displaying 'Project Three'",
+          "files_written": [
+            "artifact/frontend/index.html"
+          ],
+          "qa_instance_id": null,
+          "qa_pass": true,
+          "qa_reason": "No QA reviewer on this project (CEO decision) \u2014 dev's own verification stands."
+        }
+      ]
+    }
+  ]
+}

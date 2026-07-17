@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Brew4 Coffee Shop</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="logo" href="#top">Brew<span>4</span></a>
+      <nav>
+        <ul class="nav-links">
+          <li><a href="#menu">Menu</a></li>
+          <li><a href="#contact">Contact</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero" id="top">
+      <div class="container hero-content">
+        <h1>Great coffee, brewed four ways.</h1>
+        <p>Handcrafted espresso, slow drip, cold brew, and pour over — made fresh daily in the heart of the city.</p>
+        <a class="btn" href="#menu">View Our Menu</a>
+      </div>
+    </section>
+
+    <section class="menu" id="menu">
+      <div class="container">
+        <h2>Our Menu</h2>
+        <ul class="menu-list">
+          <li class="menu-item">
+            <div class="menu-item-header">
+              <h3>Espresso</h3>
+              <span class="price">$3.25</span>
+            </div>
+            <p>Rich, bold shot pulled from our house-roasted single-origin beans.</p>
+          </li>
+          <li class="menu-item">
+            <div class="menu-item-header">
+              <h3>Cappuccino</h3>
+              <span class="price">$4.50</span>
+            </div>
+            <p>Equal parts espresso, steamed milk, and velvety microfoam.</p>
+          </li>
+          <li class="menu-item">
+            <div class="menu-item-header">
+              <h3>Cold Brew</h3>
+              <span class="price">$4.75</span>
+            </div>
+            <p>Steeped for 18 hours for a smooth, low-acid, naturally sweet finish.</p>
+          </li>
+          <li class="menu-item">
+            <div class="menu-item-header">
+              <h3>Pour Over</h3>
+              <span class="price">$5.00</span>
+            </div>
+            <p>Slow, hand-poured single-origin coffee brewed to order.</p>
+          </li>
+          <li class="menu-item">
+            <div class="menu-item-header">
+              <h3>Caramel Latte</h3>
+              <span class="price">$5.25</span>
+            </div>
+            <p>Espresso, steamed milk, and house-made caramel sauce.</p>
+          </li>
+          <li class="menu-item">
+            <div class="menu-item-header">
+              <h3>Blueberry Muffin</h3>
+              <span class="price">$3.75</span>
+            </div>
+            <p>Baked fresh every morning with real blueberries.</p>
+          </li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="contact" id="contact">
+      <div class="container">
+        <h2>Get In Touch</h2>
+        <p class="contact-sub">Questions, catering requests, or feedback — send us a message.</p>
+        <form id="contact-form" class="contact-form" novalidate>
+          <div class="form-group">
+            <label for="name">Name</label>
+            <input type="text" id="name" name="name" required minlength="2">
+            <span class="error-message" id="name-error"></span>
+          </div>
+
+          <div class="form-group">
+            <label for="email">Email</label>
+            <input type="email" id="email" name="email" required>
+            <span class="error-message" id="email-error"></span>
+          </div>
+
+          <div class="form-group">
+            <label for="message">Message</label>
+            <textarea id="message" name="message" rows="5" required minlength="10"></textarea>
+            <span class="error-message" id="message-error"></span>
+          </div>
+
+          <button type="submit" class="btn">Send Message</button>
+          <p class="form-success" id="form-success" role="status"></p>
+        </form>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <p>&copy; 2026 Brew4 Coffee Shop. All rights reserved.</p>
+    </div>
+  </footer>
+
+  <script src="validation.js"></script>
+</body>
+</html>

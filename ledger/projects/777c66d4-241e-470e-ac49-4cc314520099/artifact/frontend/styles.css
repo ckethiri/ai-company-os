@@ -1,0 +1,271 @@
+:root {
+  --coffee-dark: #3b2418;
+  --coffee: #6f4e37;
+  --coffee-light: #a9745b;
+  --cream: #fdf6ec;
+  --cream-dark: #f0e2cd;
+  --text: #2c1c14;
+  --error: #b3261e;
+  --success: #2e7d32;
+  --radius: 10px;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  color: var(--text);
+  background: var(--cream);
+  line-height: 1.6;
+}
+
+h1, h2, h3 {
+  font-family: Georgia, 'Times New Roman', serif;
+  margin: 0 0 0.5em;
+}
+
+.container {
+  width: 100%;
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 0 1.5rem;
+}
+
+a {
+  color: inherit;
+}
+
+.btn {
+  display: inline-block;
+  background: var(--coffee-dark);
+  color: #fff;
+  padding: 0.85rem 1.75rem;
+  border: none;
+  border-radius: var(--radius);
+  text-decoration: none;
+  font-size: 1rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+
+.btn:hover {
+  background: var(--coffee);
+}
+
+/* Header */
+.site-header {
+  background: var(--coffee-dark);
+  color: var(--cream);
+  position: sticky;
+  top: 0;
+  z-index: 10;
+}
+
+.header-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 1rem 1.5rem;
+}
+
+.logo {
+  font-family: Georgia, serif;
+  font-size: 1.5rem;
+  font-weight: 700;
+  text-decoration: none;
+  color: var(--cream);
+}
+
+.logo span {
+  color: var(--coffee-light);
+}
+
+.nav-links {
+  list-style: none;
+  display: flex;
+  gap: 1.5rem;
+  margin: 0;
+  padding: 0;
+}
+
+.nav-links a {
+  text-decoration: none;
+  color: var(--cream);
+  font-weight: 500;
+}
+
+.nav-links a:hover {
+  color: var(--coffee-light);
+}
+
+/* Hero */
+.hero {
+  background: linear-gradient(rgba(59, 36, 24, 0.75), rgba(59, 36, 24, 0.75)),
+    url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="800" height="600"><rect width="800" height="600" fill="%236f4e37"/></svg>');
+  background-size: cover;
+  background-position: center;
+  color: var(--cream);
+  text-align: center;
+  padding: 6rem 1.5rem;
+}
+
+.hero-content h1 {
+  font-size: 2.75rem;
+  margin-bottom: 0.75rem;
+}
+
+.hero-content p {
+  font-size: 1.15rem;
+  max-width: 600px;
+  margin: 0 auto 2rem;
+}
+
+/* Menu */
+.menu {
+  padding: 4rem 0;
+}
+
+.menu h2,
+.contact h2 {
+  text-align: center;
+  font-size: 2.25rem;
+  color: var(--coffee-dark);
+}
+
+.menu-list {
+  list-style: none;
+  margin: 2.5rem 0 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 1.5rem;
+}
+
+.menu-item {
+  background: #fff;
+  border: 1px solid var(--cream-dark);
+  border-radius: var(--radius);
+  padding: 1.5rem;
+}
+
+.menu-item-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 1rem;
+}
+
+.menu-item-header h3 {
+  font-size: 1.25rem;
+}
+
+.price {
+  font-weight: 700;
+  color: var(--coffee);
+  white-space: nowrap;
+}
+
+.menu-item p {
+  margin: 0.5rem 0 0;
+  color: #5a463b;
+}
+
+/* Contact */
+.contact {
+  background: var(--cream-dark);
+  padding: 4rem 0 5rem;
+}
+
+.contact-sub {
+  text-align: center;
+  max-width: 500px;
+  margin: 0 auto 2rem;
+  color: #5a463b;
+}
+
+.contact-form {
+  max-width: 560px;
+  margin: 0 auto;
+  background: #fff;
+  padding: 2rem;
+  border-radius: var(--radius);
+  box-shadow: 0 4px 16px rgba(59, 36, 24, 0.08);
+}
+
+.form-group {
+  margin-bottom: 1.25rem;
+  display: flex;
+  flex-direction: column;
+}
+
+.form-group label {
+  font-weight: 600;
+  margin-bottom: 0.4rem;
+}
+
+.form-group input,
+.form-group textarea {
+  padding: 0.7rem 0.85rem;
+  border: 1px solid #c9b8a6;
+  border-radius: 6px;
+  font-size: 1rem;
+  font-family: inherit;
+}
+
+.form-group input:focus,
+.form-group textarea:focus {
+  outline: none;
+  border-color: var(--coffee);
+}
+
+.form-group.invalid input,
+.form-group.invalid textarea {
+  border-color: var(--error);
+}
+
+.error-message {
+  color: var(--error);
+  font-size: 0.85rem;
+  min-height: 1.2em;
+  margin-top: 0.3rem;
+}
+
+.form-success {
+  color: var(--success);
+  font-weight: 600;
+  margin: 1rem 0 0;
+  min-height: 1.2em;
+}
+
+.contact-form .btn {
+  width: 100%;
+}
+
+/* Footer */
+.site-footer {
+  background: var(--coffee-dark);
+  color: var(--cream);
+  text-align: center;
+  padding: 1.5rem 0;
+  font-size: 0.9rem;
+}
+
+/* Responsive */
+@media (max-width: 700px) {
+  .menu-list {
+    grid-template-columns: 1fr;
+  }
+
+  .hero-content h1 {
+    font-size: 2.1rem;
+  }
+
+  .header-inner {
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+}

@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Brew3 Coffee Shop</title>
+<style>
+  :root {
+    --brown-dark: #3b2418;
+    --brown: #6f4e37;
+    --brown-light: #a9744f;
+    --cream: #f8f1e7;
+    --gold: #d9a441;
+    --error: #c0392b;
+    --success: #2e7d32;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    background: var(--cream);
+    color: var(--brown-dark);
+    line-height: 1.6;
+  }
+  header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 1.2rem 2rem;
+    background: var(--brown-dark);
+    color: var(--cream);
+  }
+  header .logo { font-size: 1.6rem; font-weight: bold; letter-spacing: 1px; }
+  nav a {
+    color: var(--cream);
+    text-decoration: none;
+    margin-left: 1.5rem;
+    font-weight: 500;
+  }
+  nav a:hover { color: var(--gold); }
+
+  .hero {
+    background: linear-gradient(rgba(59,36,24,0.75), rgba(59,36,24,0.75)),
+      url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="800" height="600"><rect width="800" height="600" fill="%236f4e37"/></svg>');
+    background-size: cover;
+    background-position: center;
+    color: var(--cream);
+    text-align: center;
+    padding: 6rem 1.5rem;
+  }
+  .hero h1 {
+    font-size: 3rem;
+    margin-bottom: 1rem;
+  }
+  .hero p {
+    font-size: 1.2rem;
+    max-width: 600px;
+    margin: 0 auto 2rem;
+    color: #f0e6d8;
+  }
+  .btn {
+    display: inline-block;
+    background: var(--gold);
+    color: var(--brown-dark);
+    padding: 0.8rem 2rem;
+    border-radius: 30px;
+    text-decoration: none;
+    font-weight: bold;
+    transition: transform 0.15s ease, background 0.15s ease;
+    border: none;
+    cursor: pointer;
+    font-size: 1rem;
+  }
+  .btn:hover { background: #c48f34; transform: translateY(-2px); }
+
+  section { padding: 4rem 1.5rem; max-width: 1000px; margin: 0 auto; }
+  section h2 {
+    text-align: center;
+    font-size: 2.2rem;
+    margin-bottom: 2.5rem;
+    color: var(--brown);
+  }
+
+  .menu-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 1.5rem;
+  }
+  .menu-item {
+    background: #fff;
+    border-radius: 12px;
+    padding: 1.5rem;
+    box-shadow: 0 4px 12px rgba(59,36,24,0.08);
+    border: 1px solid #eaddc7;
+    display: flex;
+    flex-direction: column;
+  }
+  .menu-item .item-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-bottom: 0.5rem;
+  }
+  .menu-item h3 { color: var(--brown-dark); font-size: 1.2rem; }
+  .menu-item .price { color: var(--gold); font-weight: bold; font-size: 1.1rem; white-space: nowrap; }
+  .menu-item p { color: #6b5847; font-size: 0.95rem; }
+
+  .contact-wrap {
+    background: #fff;
+    border-radius: 12px;
+    padding: 2.5rem;
+    box-shadow: 0 4px 12px rgba(59,36,24,0.08);
+    max-width: 560px;
+    margin: 0 auto;
+  }
+  .form-group { margin-bottom: 1.3rem; }
+  label { display: block; font-weight: 600; margin-bottom: 0.4rem; color: var(--brown-dark); }
+  input, textarea {
+    width: 100%;
+    padding: 0.7rem 0.9rem;
+    border: 1px solid #d8c7ac;
+    border-radius: 8px;
+    font-size: 1rem;
+    font-family: inherit;
+    background: var(--cream);
+  }
+  input:focus, textarea:focus {
+    outline: none;
+    border-color: var(--brown-light);
+  }
+  textarea { resize: vertical; min-height: 100px; }
+  .error-msg {
+    color: var(--error);
+    font-size: 0.85rem;
+    margin-top: 0.3rem;
+    min-height: 1.1em;
+    display: block;
+  }
+  input.invalid, textarea.invalid { border-color: var(--error); }
+  #form-status {
+    margin-top: 1.2rem;
+    padding: 0.8rem 1rem;
+    border-radius: 8px;
+    display: none;
+    font-weight: 600;
+  }
+  #form-status.success {
+    display: block;
+    background: #e6f4ea;
+    color: var(--success);
+  }
+  #form-status.error {
+    display: block;
+    background: #fbe9e7;
+    color: var(--error);
+  }
+
+  footer {
+    text-align: center;
+    padding: 2rem;
+    background: var(--brown-dark);
+    color: #cbb99f;
+    font-size: 0.9rem;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">Brew3 &#9749;</div>
+  <nav>
+    <a href="#menu">Menu</a>
+    <a href="#contact">Contact</a>
+  </nav>
+</header>
+
+<section class="hero">
+  <h1>Brew3</h1>
+  <p>Small-batch coffee, roasted with care. A cozy corner in the heart of the city where every cup tells a story.</p>
+  <a href="#contact" class="btn">Get In Touch</a>
+</section>
+
+<section id="menu">
+  <h2>Our Menu</h2>
+  <div class="menu-grid" id="menu-grid"></div>
+</section>
+
+<section id="contact">
+  <h2>Contact Us</h2>
+  <div class="contact-wrap">
+    <form id="contact-form" novalidate>
+      <div class="form-group">
+        <label for="name">Name</label>
+        <input type="text" id="name" name="name" placeholder="Your name">
+        <span class="error-msg" id="name-error"></span>
+      </div>
+      <div class="form-group">
+        <label for="email">Email</label>
+        <input type="text" id="email" name="email" placeholder="you@example.com">
+        <span class="error-msg" id="email-error"></span>
+      </div>
+      <div class="form-group">
+        <label for="message">Message</label>
+        <textarea id="message" name="message" placeholder="Tell us what's brewing..."></textarea>
+        <span class="error-msg" id="message-error"></span>
+      </div>
+      <button type="submit" class="btn">Send Message</button>
+      <div id="form-status"></div>
+    </form>
+  </div>
+</section>
+
+<footer>
+  &copy; 2026 Brew3 Coffee Shop. All rights reserved.
+</footer>
+
+<script>
+  const menuItems = [
+    { name: "Classic Espresso", desc: "Rich, bold shot pulled from our house blend.", price: "$3.25" },
+    { name: "Vanilla Latte", desc: "Espresso, steamed milk, and house-made vanilla syrup.", price: "$4.75" },
+    { name: "Cold Brew", desc: "Slow-steeped for 18 hours, smooth and low-acid.", price: "$4.25" },
+    { name: "Caramel Macchiato", desc: "Espresso layered with vanilla, milk, and caramel drizzle.", price: "$5.00" },
+    { name: "Mocha", desc: "Espresso, steamed milk, and rich dark chocolate.", price: "$4.95" },
+    { name: "Croissant", desc: "Buttery, flaky, baked fresh every morning.", price: "$3.50" }
+  ];
+
+  const grid = document.getElementById('menu-grid');
+  menuItems.forEach(item => {
+    const card = document.createElement('div');
+    card.className = 'menu-item';
+    card.innerHTML = `
+      <div class="item-top">
+        <h3>${item.name}</h3>
+        <span class="price">${item.price}</span>
+      </div>
+      <p>${item.desc}</p>
+    `;
+    grid.appendChild(card);
+  });
+
+  const form = document.getElementById('contact-form');
+  const nameInput = document.getElementById('name');
+  const emailInput = document.getElementById('email');
+  const messageInput = document.getElementById('message');
+  const status = document.getElementById('form-status');
+
+  function setError(input, errorEl, message) {
+    if (message) {
+      input.classList.add('invalid');
+      errorEl.textContent = message;
+      return false;
+    } else {
+      input.classList.remove('invalid');
+      errorEl.textContent = '';
+      return true;
+    }
+  }
+
+  function validateName() {
+    const val = nameInput.value.trim();
+    if (!val) return setError(nameInput, document.getElementById('name-error'), 'Name is required.');
+    if (val.length < 2) return setError(nameInput, document.getElementById('name-error'), 'Name must be at least 2 characters.');
+    return setError(nameInput, document.getElementById('name-error'), '');
+  }
+
+  function validateEmail() {
+    const val = emailInput.value.trim();
+    const re = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!val) return setError(emailInput, document.getElementById('email-error'), 'Email is required.');
+    if (!re.test(val)) return setError(emailInput, document.getElementById('email-error'), 'Please enter a valid email address.');
+    return setError(emailInput, document.getElementById('email-error'), '');
+  }
+
+  function validateMessage() {
+    const val = messageInput.value.trim();
+    if (!val) return setError(messageInput, document.getElementById('message-error'), 'Message is required.');
+    if (val.length < 10) return setError(messageInput, document.getElementById('message-error'), 'Message must be at least 10 characters.');
+    return setError(messageInput, document.getElementById('message-error'), '');
+  }
+
+  nameInput.addEventListener('input', validateName);
+  emailInput.addEventListener('input', validateEmail);
+  messageInput.addEventListener('input', validateMessage);
+
+  form.addEventListener('submit', function(e) {
+    e.preventDefault();
+    const validName = validateName();
+    const validEmail = validateEmail();
+    const validMessage = validateMessage();
+
+    if (validName && validEmail && validMessage) {
+      status.textContent = "Thanks! Your message has been sent — we'll get back to you soon.";
+      status.className = 'success';
+      form.reset();
+    } else {
+      status.textContent = 'Please fix the errors above and try again.';
+      status.className = 'error';
+    }
+  });
+</script>
+
+</body>
+</html>

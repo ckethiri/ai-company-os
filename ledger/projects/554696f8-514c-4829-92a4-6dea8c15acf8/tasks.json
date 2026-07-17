@@ -1,0 +1,38 @@
+{
+  "run_id": "554696f8-514c-4829-92a4-6dea8c15acf8",
+  "brief": "Build a tiny static HTML page that says Project Two.",
+  "status": "done",
+  "team_shape": {
+    "frontend_dev": true,
+    "backend_dev": false,
+    "qa": false,
+    "ui_ux_designer": false
+  },
+  "tasks": [
+    {
+      "id": "t1",
+      "title": "Build self-contained index.html with semantic HTML5 structure, inline <style> block, and an <h1> displaying 'Project Two'",
+      "owner": "frontend_dev",
+      "depends_on": [],
+      "status": "done",
+      "attempt": 1,
+      "model": "sonnet",
+      "output_ref": "artifact/frontend/index.html",
+      "instance_id": "frontend_dev#2",
+      "history": [
+        {
+          "attempt": 1,
+          "instance_id": "frontend_dev#2",
+          "model": "sonnet",
+          "dev_summary": "Created a self-contained index.html with semantic HTML5 structure, inline CSS styling, and an h1 displaying 'Project Two'",
+          "files_written": [
+            "artifact/frontend/index.html"
+          ],
+          "qa_instance_id": null,
+          "qa_pass": true,
+          "qa_reason": "No QA reviewer on this project (CEO decision) \u2014 dev's own verification stands."
+        }
+      ]
+    }
+  ]
+}

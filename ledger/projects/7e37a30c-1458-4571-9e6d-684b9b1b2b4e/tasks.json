@@ -1,0 +1,52 @@
+{
+  "run_id": "7e37a30c-1458-4571-9e6d-684b9b1b2b4e",
+  "brief": "Build a tiny static HTML page with a header that says Steps Test and a colored button.",
+  "status": "done",
+  "team_shape": {
+    "frontend_dev": true,
+    "backend_dev": false,
+    "qa": false,
+    "ui_ux_designer": false
+  },
+  "total_cost_usd": 0.3774806,
+  "tasks": [
+    {
+      "id": "t1",
+      "title": "Build single-file index.html with 'Steps Test' h1 header and a colored, styled button using embedded CSS",
+      "owner": "frontend_dev",
+      "depends_on": [],
+      "status": "done",
+      "attempt": 1,
+      "model": "sonnet",
+      "output_ref": "artifact/frontend/index.html",
+      "instance_id": "frontend_dev#1",
+      "history": [
+        {
+          "attempt": 1,
+          "instance_id": "frontend_dev#1",
+          "model": "sonnet",
+          "dev_summary": "Built a single self-contained index.html with a 'Steps Test' h1 header and a styled, interactive purple button using embedded CSS.",
+          "files_written": [
+            "artifact/frontend/index.html"
+          ],
+          "qa_instance_id": null,
+          "qa_pass": true,
+          "qa_reason": "No QA reviewer on this project (CEO decision) \u2014 dev's own verification stands.",
+          "dev_steps": [
+            {
+              "tool": "Bash",
+              "summary": "Running: mkdir -p ./artifact/frontend",
+              "kind": "dev"
+            },
+            {
+              "tool": "Write",
+              "summary": "Writing index.html",
+              "kind": "dev"
+            }
+          ],
+          "qa_steps": []
+        }
+      ]
+    }
+  ]
+}

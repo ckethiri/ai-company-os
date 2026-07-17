@@ -1,0 +1,67 @@
+{
+  "run_id": "3d3288bd-dfb3-48da-a3c9-210018baa416",
+  "brief": "Build a landing page for a coffee shop called Brew2: a hero section, a menu list with at least 5 items, and a contact form with client-side validation.",
+  "status": "done",
+  "team_shape": {
+    "frontend_dev": true,
+    "backend_dev": false,
+    "qa": true,
+    "ui_ux_designer": true
+  },
+  "tasks": [
+    {
+      "id": "t1",
+      "title": "Design the Brew2 landing page spec: hero section layout, menu list presentation for 5+ items, contact form layout, and a cohesive coffee-shop color/typography scheme (as a design reference doc or annotated wireframe for frontend_dev to implement)",
+      "owner": "ui_ux_designer",
+      "depends_on": [],
+      "status": "done",
+      "attempt": 1,
+      "model": "sonnet",
+      "output_ref": "./artifact/design/design-spec.md",
+      "instance_id": "ui_ux_designer#2",
+      "history": [
+        {
+          "attempt": 1,
+          "instance_id": "ui_ux_designer#2",
+          "model": "sonnet",
+          "dev_summary": "Wrote a concrete Brew2 landing page design spec covering color palette (hex codes), typography, section-by-section layout (nav, hero, 5+ item menu grid, validated contact form, footer), a component list, and client-side validation rules for frontend implementation.",
+          "files_written": [
+            "./artifact/design/design-spec.md"
+          ],
+          "qa_instance_id": "qa#1",
+          "qa_pass": true,
+          "qa_reason": "The design spec is thorough and covers hero layout, a 6-item menu list, a contact form with clear client-side validation rules, and a cohesive coffee-shop color/typography scheme, giving frontend_dev enough detail to implement."
+        }
+      ]
+    },
+    {
+      "id": "t2",
+      "title": "Build the complete Brew2 landing page as a single self-contained static site (index.html, styles.css, script.js): hero section, hardcoded menu list with 5+ items, and a contact form with client-side validation (name/email/message, inline error messages, no backend) \u2014 following the design spec",
+      "owner": "frontend_dev",
+      "depends_on": [
+        "t1"
+      ],
+      "status": "done",
+      "attempt": 1,
+      "model": "sonnet",
+      "output_ref": "artifact/frontend/index.html,artifact/frontend/styles.css,artifact/frontend/script.js",
+      "instance_id": "frontend_dev#2",
+      "history": [
+        {
+          "attempt": 1,
+          "instance_id": "frontend_dev#2",
+          "model": "sonnet",
+          "dev_summary": "Built a self-contained Brew2 coffee shop landing page with a hero section, a 6-item hardcoded menu, and a client-side validated contact form (name/email/message with inline errors, no backend).",
+          "files_written": [
+            "artifact/frontend/index.html",
+            "artifact/frontend/styles.css",
+            "artifact/frontend/script.js"
+          ],
+          "qa_instance_id": "qa#2",
+          "qa_pass": true,
+          "qa_reason": "All three files exist with real content: hero section, 6 hardcoded menu items with descriptions/prices, and a contact form with proper inline client-side validation (name/email regex/message length) and no backend calls."
+        }
+      ]
+    }
+  ]
+}

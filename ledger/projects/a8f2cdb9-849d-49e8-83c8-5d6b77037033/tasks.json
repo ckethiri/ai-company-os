@@ -1,0 +1,38 @@
+{
+  "run_id": "a8f2cdb9-849d-49e8-83c8-5d6b77037033",
+  "brief": "Build a tiny static HTML page that says Project One.",
+  "status": "done",
+  "team_shape": {
+    "frontend_dev": true,
+    "backend_dev": false,
+    "qa": false,
+    "ui_ux_designer": false
+  },
+  "tasks": [
+    {
+      "id": "t1",
+      "title": "Build single self-contained static HTML file with inline CSS rendering 'Project One' using minimal semantic HTML5, no JS, no build step",
+      "owner": "frontend_dev",
+      "depends_on": [],
+      "status": "done",
+      "attempt": 1,
+      "model": "sonnet",
+      "output_ref": "./artifact/frontend/index.html",
+      "instance_id": "frontend_dev#1",
+      "history": [
+        {
+          "attempt": 1,
+          "instance_id": "frontend_dev#1",
+          "model": "sonnet",
+          "dev_summary": "Created a single self-contained static HTML file with inline CSS that displays 'Project One' centered on the page, using minimal semantic HTML5 with no JS or build step.",
+          "files_written": [
+            "./artifact/frontend/index.html"
+          ],
+          "qa_instance_id": null,
+          "qa_pass": true,
+          "qa_reason": "No QA reviewer on this project (CEO decision) \u2014 dev's own verification stands."
+        }
+      ]
+    }
+  ]
+}

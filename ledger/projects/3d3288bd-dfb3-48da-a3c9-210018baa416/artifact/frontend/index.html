@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Brew2 — Coffee Shop</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<header class="navbar">
+  <div class="container navbar-inner">
+    <span class="logo">Brew2</span>
+    <nav>
+      <a href="#menu">Menu</a>
+      <a href="#contact">Contact</a>
+    </nav>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="container hero-inner">
+    <h1>Coffee, made for two moments a day.</h1>
+    <p>Small-batch roasts, fresh pastries, and a warm corner to sit in. Welcome to Brew2.</p>
+    <a href="#menu" class="btn">See the Menu</a>
+  </div>
+</section>
+
+<section id="menu" class="menu">
+  <div class="container">
+    <h2>Our Menu</h2>
+    <ul class="menu-list">
+      <li class="menu-item">
+        <div class="menu-item-info">
+          <h3>Espresso</h3>
+          <p>Rich double shot, pulled fresh.</p>
+        </div>
+        <span class="price">$3.00</span>
+      </li>
+      <li class="menu-item">
+        <div class="menu-item-info">
+          <h3>Cappuccino</h3>
+          <p>Espresso, steamed milk, thick foam.</p>
+        </div>
+        <span class="price">$4.25</span>
+      </li>
+      <li class="menu-item">
+        <div class="menu-item-info">
+          <h3>Caramel Latte</h3>
+          <p>Smooth espresso with buttery caramel.</p>
+        </div>
+        <span class="price">$4.75</span>
+      </li>
+      <li class="menu-item">
+        <div class="menu-item-info">
+          <h3>Cold Brew</h3>
+          <p>Steeped 18 hours, served over ice.</p>
+        </div>
+        <span class="price">$4.50</span>
+      </li>
+      <li class="menu-item">
+        <div class="menu-item-info">
+          <h3>Matcha Latte</h3>
+          <p>Ceremonial-grade matcha, oat milk option.</p>
+        </div>
+        <span class="price">$5.00</span>
+      </li>
+      <li class="menu-item">
+        <div class="menu-item-info">
+          <h3>Butter Croissant</h3>
+          <p>Baked daily, flaky and golden.</p>
+        </div>
+        <span class="price">$3.50</span>
+      </li>
+    </ul>
+  </div>
+</section>
+
+<section id="contact" class="contact">
+  <div class="container">
+    <h2>Get in Touch</h2>
+    <p class="contact-sub">Questions, catering requests, or feedback — we'd love to hear from you.</p>
+
+    <form id="contact-form" novalidate>
+      <div class="field">
+        <label for="name">Name</label>
+        <input type="text" id="name" name="name" placeholder="Your name">
+        <span class="error" id="name-error"></span>
+      </div>
+
+      <div class="field">
+        <label for="email">Email</label>
+        <input type="text" id="email" name="email" placeholder="you@example.com">
+        <span class="error" id="email-error"></span>
+      </div>
+
+      <div class="field">
+        <label for="message">Message</label>
+        <textarea id="message" name="message" rows="5" placeholder="How can we help?"></textarea>
+        <span class="error" id="message-error"></span>
+      </div>
+
+      <button type="submit" class="btn">Send Message</button>
+      <p class="success" id="form-success">Thanks! Your message has been received.</p>
+    </form>
+  </div>
+</section>
+
+<footer class="footer">
+  <div class="container">
+    <p>&copy; 2026 Brew2 Coffee Shop. All rights reserved.</p>
+  </div>
+</footer>
+
+<script src="script.js"></script>
+</body>
+</html>

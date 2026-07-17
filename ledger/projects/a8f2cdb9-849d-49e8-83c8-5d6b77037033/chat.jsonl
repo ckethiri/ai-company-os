@@ -1,0 +1,6 @@
+{"kind": "message", "from": "CEO #1", "to": "the team", "text": "Frontend dev only for this \u2014 it's a static page, nothing backend or design-heavy.", "taskId": null}
+{"kind": "message", "from": "Principal Architect #1", "to": "Delivery Manager", "text": "Single HTML file for Project One\u2014no build, no JS, no dependencies. Deploys anywhere, opens in browser.", "taskId": null}
+{"kind": "message", "from": "Delivery Manager #1", "to": "the team", "text": "We're building Project One as static HTML with inline CSS\u2014no JS, no build needed.", "taskId": null}
+{"kind": "message", "from": "Frontend Developer #1", "to": "Delivery Manager", "text": "Dropped a static HTML file for Project One \u2014 centered, inline CSS, zero build step.", "taskId": "t1"}
+{"kind": "qa-pass", "from": "System (no QA on this project)", "to": "Frontend Developer #1", "text": "\u2713 Approved \u2014 No QA reviewer on this project (CEO decision) \u2014 dev's own verification stands.", "taskId": "t1"}
+{"kind": "message", "from": "CEO #1", "to": "the client", "text": "Project One delivered\u2014single static HTML file, fully responsive, no build step. Ready to hand off to the client.", "taskId": null}

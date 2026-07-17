@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Brew1 — Coffee Shop</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+  <header class="navbar">
+    <div class="container navbar-inner">
+      <span class="logo">Brew<span class="accent">1</span></span>
+      <nav>
+        <a href="#menu">Menu</a>
+        <a href="#contact">Contact</a>
+      </nav>
+    </div>
+  </header>
+
+  <section class="hero">
+    <div class="container hero-inner">
+      <h1>Wake Up. Brew Better.</h1>
+      <p>Small-batch coffee, roasted fresh daily and poured with care. Come find your new favorite cup at Brew1.</p>
+      <a href="#menu" class="btn">View Our Menu</a>
+    </div>
+  </section>
+
+  <section id="menu" class="menu">
+    <div class="container">
+      <h2>Our Menu</h2>
+      <ul class="menu-list">
+        <li class="menu-item">
+          <div class="menu-item-header">
+            <span class="menu-item-name">Espresso</span>
+            <span class="menu-item-price">$3.00</span>
+          </div>
+          <p class="menu-item-desc">Bold, rich double shot pulled from our house blend.</p>
+        </li>
+        <li class="menu-item">
+          <div class="menu-item-header">
+            <span class="menu-item-name">Cappuccino</span>
+            <span class="menu-item-price">$4.25</span>
+          </div>
+          <p class="menu-item-desc">Espresso topped with steamed milk and a thick layer of foam.</p>
+        </li>
+        <li class="menu-item">
+          <div class="menu-item-header">
+            <span class="menu-item-name">Caffè Latte</span>
+            <span class="menu-item-price">$4.50</span>
+          </div>
+          <p class="menu-item-desc">Smooth espresso with steamed milk, lightly finished with foam.</p>
+        </li>
+        <li class="menu-item">
+          <div class="menu-item-header">
+            <span class="menu-item-name">Cold Brew</span>
+            <span class="menu-item-price">$4.00</span>
+          </div>
+          <p class="menu-item-desc">Steeped for 18 hours for a smooth, low-acid, naturally sweet cup.</p>
+        </li>
+        <li class="menu-item">
+          <div class="menu-item-header">
+            <span class="menu-item-name">Caramel Macchiato</span>
+            <span class="menu-item-price">$4.95</span>
+          </div>
+          <p class="menu-item-desc">Vanilla-infused espresso with caramel drizzle and steamed milk.</p>
+        </li>
+        <li class="menu-item">
+          <div class="menu-item-header">
+            <span class="menu-item-name">Chai Latte</span>
+            <span class="menu-item-price">$4.25</span>
+          </div>
+          <p class="menu-item-desc">Spiced black tea blended with steamed milk over ice or hot.</p>
+        </li>
+      </ul>
+    </div>
+  </section>
+
+  <section id="contact" class="contact">
+    <div class="container">
+      <h2>Get In Touch</h2>
+      <p class="contact-subtitle">Questions, catering requests, or feedback — we'd love to hear from you.</p>
+
+      <form id="contact-form" class="contact-form" novalidate>
+        <div class="form-group">
+          <label for="name">Name</label>
+          <input type="text" id="name" name="name" required minlength="2" placeholder="Jane Doe">
+          <span class="error-message" id="name-error"></span>
+        </div>
+
+        <div class="form-group">
+          <label for="email">Email</label>
+          <input type="email" id="email" name="email" required placeholder="jane@example.com">
+          <span class="error-message" id="email-error"></span>
+        </div>
+
+        <div class="form-group">
+          <label for="phone">Phone (optional)</label>
+          <input type="tel" id="phone" name="phone" pattern="^[0-9+\-\s()]{7,20}$" placeholder="(555) 123-4567">
+          <span class="error-message" id="phone-error"></span>
+        </div>
+
+        <div class="form-group">
+          <label for="message">Message</label>
+          <textarea id="message" name="message" required minlength="10" maxlength="500" rows="5" placeholder="Tell us what's on your mind..."></textarea>
+          <span class="error-message" id="message-error"></span>
+        </div>
+
+        <button type="submit" class="btn">Send Message</button>
+        <p id="form-success" class="success-message" role="status"></p>
+      </form>
+    </div>
+  </section>
+
+  <footer class="footer">
+    <div class="container">
+      <p>&copy; 2026 Brew1 Coffee Shop. All rights reserved.</p>
+    </div>
+  </footer>
+
+<script src="script.js"></script>
+</body>
+</html>
