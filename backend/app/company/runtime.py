@@ -126,9 +126,9 @@ class CompanyRuntime:
         }
         await emit("company", "promotion", agent="hr", payload=payload)
 
-    def submit_project(self, brief: str) -> str:
+    def submit_project(self, brief: str, requirements: dict = None, simulate_client: bool = False) -> str:
         project_id = str(uuid.uuid4())
-        project = Project(brief, project_id, self.projects_root, self.scheduler)
+        project = Project(brief, project_id, self.projects_root, self.scheduler, requirements, simulate_client)
         self.projects[project_id] = project
         asyncio.create_task(self._run_and_report_failure(project))
         return project_id
@@ -168,6 +168,24 @@ class CompanyRuntime:
             # ever silent.
             await emit(project.project_id, "run_failed", payload={"error": str(e)})
             await project.ledger.record_chat("reassignment", "System", "the team", f"Run failed: {e}")
+
+    def request_change(self, project_id: str, request_text: str) -> bool:
+        """P3 — kicks off a change request against an already-delivered
+        (or interrupted) project. Returns False if there's no such project
+        or it's still actively mid-build (see Project.request_change for
+        why that's out of scope)."""
+        project = self.projects.get(project_id)
+        if project is None or project.ledger.status not in ("done", "interrupted"):
+            return False
+        asyncio.create_task(self._run_change_and_report_failure(project, request_text))
+        return True
+
+    async def _run_change_and_report_failure(self, project: Project, request_text: str):
+        try:
+            await project.request_change(request_text)
+        except Exception as e:
+            await emit(project.project_id, "run_failed", payload={"error": str(e)})
+            await project.ledger.record_chat("reassignment", "System", "the team", f"Change request failed: {e}")
 
     def roster_snapshot(self) -> dict:
         return self.company.snapshot()

@@ -5,9 +5,25 @@ import { API_BASE, ROLES, roleLabel } from './api'
 
 const POLL_MS = 3000
 
+const EMPTY_DETAILS = {
+  target_audience: '', must_haves: '', out_of_scope: '', design_notes: '', deadline: '', budget_ceiling: '',
+}
+
+const DETAIL_FIELDS = [
+  { key: 'target_audience', label: 'Target audience', placeholder: 'e.g. small coffee shop owners' },
+  { key: 'must_haves', label: 'Must-haves', placeholder: 'e.g. contact form, at least 5 menu items' },
+  { key: 'out_of_scope', label: 'Explicitly out of scope', placeholder: 'e.g. no payment processing' },
+  { key: 'design_notes', label: 'Design / brand notes', placeholder: 'e.g. warm earthy palette, serif headings' },
+  { key: 'deadline', label: 'Deadline', placeholder: 'e.g. by Friday' },
+  { key: 'budget_ceiling', label: 'Budget ceiling', placeholder: 'e.g. $2 API-equivalent' },
+]
+
 export default function CompanyHome() {
   const navigate = useNavigate()
   const [brief, setBrief] = useState('')
+  const [showDetails, setShowDetails] = useState(false)
+  const [details, setDetails] = useState(EMPTY_DETAILS)
+  const [simulateClient, setSimulateClient] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const [roster, setRoster] = useState(null)
   const [projects, setProjects] = useState([])
@@ -61,9 +77,12 @@ export default function CompanyHome() {
       const res = await fetch(`${API_BASE}/company/projects`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ brief }),
+        body: JSON.stringify({ brief, ...details, simulate_client: simulateClient }),
       })
       const { project_id } = await res.json()
+      setDetails(EMPTY_DETAILS)
+      setShowDetails(false)
+      setSimulateClient(false)
       navigate(`/projects/${project_id}`)
     } finally {
       setSubmitting(false)
@@ -74,15 +93,48 @@ export default function CompanyHome() {
     <div className="app">
       <div className="topbar">
         <h1>AI Company OS</h1>
-        <span className="tagline">an AI-run software company — no humans inside it</span>
-        <form className="brief-form" onSubmit={submitBrief}>
-          <input value={brief} onChange={(e) => setBrief(e.target.value)} placeholder="Describe the project the AI company should build..." />
-          <button type="submit" disabled={submitting}>
-            {submitting ? 'Submitting…' : 'Submit to the company'}
-          </button>
-        </form>
         <Link to="/projects" className="all-projects-link">All Projects →</Link>
       </div>
+
+      <section className="intake-hero">
+        <div className="intake-hero-inner">
+          <label className="intake-hero-label" htmlFor="brief-input">Describe the project brief</label>
+          <form className="brief-form" onSubmit={submitBrief}>
+            <input id="brief-input" value={brief} onChange={(e) => setBrief(e.target.value)} />
+            <button type="submit" disabled={submitting}>
+              {submitting ? 'Submitting…' : 'Submit to the company'}
+            </button>
+          </form>
+          <div className="intake-secondary">
+            <button
+              type="button"
+              className={`details-toggle ${showDetails ? 'active' : ''}`}
+              onClick={() => setShowDetails((s) => !s)}
+            >
+              {showDetails ? 'Hide details' : '+ Details'}
+            </button>
+            <label className="simulate-client-toggle" title="An AI plays the client — answers discovery questions, approves the proposal, and may request one follow-up after delivery, with no human clicking anything.">
+              <input type="checkbox" checked={simulateClient} onChange={(e) => setSimulateClient(e.target.checked)} />
+              Simulate client (auto-pilot)
+            </label>
+          </div>
+
+          {showDetails && (
+            <div className="intake-details-panel">
+              {DETAIL_FIELDS.map((f) => (
+                <div key={f.key} className="intake-field">
+                  <label>{f.label}</label>
+                  <input
+                    value={details[f.key]}
+                    onChange={(e) => setDetails((d) => ({ ...d, [f.key]: e.target.value }))}
+                    placeholder={f.placeholder}
+                  />
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </section>
 
       <div className="home-grid">
         <div className="panel">

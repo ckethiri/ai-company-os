@@ -1,0 +1,1443 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Business Dashboard</title>
+<style>
+  :root {
+    --bg-page: #F7F8FA;
+    --bg-card: #FFFFFF;
+    --primary: #2563EB;
+    --primary-hover: #1D4ED8;
+    --accent: #0EA5E9;
+    --text-primary: #111827;
+    --text-secondary: #6B7280;
+    --border: #E5E7EB;
+    --success: #16A34A;
+    --warning: #D97706;
+    --danger: #DC2626;
+    --sidebar-w: 220px;
+    --topbar-h: 64px;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    font-family: "Inter", system-ui, -apple-system, sans-serif;
+    background: var(--bg-page);
+    color: var(--text-primary);
+    font-size: 14px;
+    line-height: 1.5;
+  }
+
+  h1, h2, h3 { line-height: 1.2; margin: 0; }
+  h1 { font-size: 24px; font-weight: 700; color: var(--text-primary); }
+  h2 { font-size: 18px; font-weight: 600; color: var(--text-primary); margin-bottom: 12px; }
+  h3 { font-size: 14px; font-weight: 600; color: #374151; }
+  .meta { font-size: 12px; color: var(--text-secondary); }
+
+  a { color: inherit; text-decoration: none; }
+
+  /* Layout */
+  .app {
+    display: flex;
+    min-height: 100vh;
+  }
+
+  /* Sidebar */
+  .sidebar {
+    width: var(--sidebar-w);
+    flex-shrink: 0;
+    background: var(--bg-card);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    position: fixed;
+    top: 0;
+    left: 0;
+    bottom: 0;
+  }
+
+  .sidebar-brand {
+    height: var(--topbar-h);
+    display: flex;
+    align-items: center;
+    padding: 0 16px;
+    font-weight: 700;
+    font-size: 16px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .nav-list {
+    list-style: none;
+    margin: 8px 0;
+    padding: 0;
+    flex: 1;
+  }
+
+  .nav-bottom {
+    list-style: none;
+    margin: 0;
+    padding: 8px 0;
+    border-top: 1px solid var(--border);
+  }
+
+  .nav-item a {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 16px;
+    color: var(--text-secondary);
+    border-left: 3px solid transparent;
+    font-weight: 500;
+  }
+
+  .nav-item a:hover {
+    background: #F7F8FA;
+  }
+
+  .nav-item.active a {
+    color: var(--primary);
+    background: #EFF6FF;
+    border-left: 3px solid var(--primary);
+  }
+
+  .nav-icon {
+    width: 20px;
+    height: 20px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  /* Main area */
+  .main {
+    margin-left: var(--sidebar-w);
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  .topbar {
+    height: var(--topbar-h);
+    background: var(--bg-card);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 24px;
+    position: sticky;
+    top: 0;
+    z-index: 10;
+  }
+
+  .topbar-search {
+    flex: 1;
+    max-width: 420px;
+    margin: 0 24px;
+  }
+
+  .topbar-search input {
+    width: 100%;
+  }
+
+  .user-menu {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: var(--text-secondary);
+  }
+
+  .avatar {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: var(--accent);
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 600;
+    font-size: 13px;
+  }
+
+  .content {
+    padding: 24px;
+    max-width: 1280px;
+    width: 100%;
+    margin: 0 auto;
+  }
+
+  .section {
+    margin-bottom: 24px;
+  }
+
+  /* Cards */
+  .card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+    padding: 16px;
+  }
+
+  .grid {
+    display: grid;
+    gap: 16px;
+  }
+
+  .grid-4 { grid-template-columns: repeat(4, 1fr); }
+
+  @media (max-width: 900px) {
+    .grid-4 { grid-template-columns: repeat(2, 1fr); }
+  }
+
+  /* Stat cards */
+  .stat-card .stat-label {
+    color: var(--text-secondary);
+    font-size: 12px;
+    margin-bottom: 8px;
+  }
+
+  .stat-card .stat-value {
+    font-size: 24px;
+    font-weight: 700;
+  }
+
+  .stat-card .stat-trend {
+    font-size: 12px;
+    margin-top: 6px;
+  }
+
+  .trend-up { color: var(--success); }
+  .trend-down { color: var(--danger); }
+
+  /* Buttons */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    border-radius: 6px;
+    font-weight: 500;
+    font-size: 14px;
+    cursor: pointer;
+    border: 1px solid transparent;
+    padding: 0 16px;
+  }
+
+  .btn-md { height: 40px; }
+  .btn-sm { height: 32px; padding: 0 12px; font-size: 13px; }
+
+  .btn-primary {
+    background: var(--primary);
+    color: #fff;
+  }
+  .btn-primary:hover { background: var(--primary-hover); }
+
+  .btn-secondary {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--text-primary);
+  }
+  .btn-secondary:hover { border-color: var(--primary); color: var(--primary); }
+
+  .btn-danger-text {
+    background: transparent;
+    border: none;
+    color: var(--danger);
+    cursor: pointer;
+    font-size: 13px;
+    padding: 0 6px;
+  }
+  .btn-danger-text:hover { text-decoration: underline; }
+
+  .btn-link-text {
+    background: transparent;
+    border: none;
+    color: var(--primary);
+    cursor: pointer;
+    font-size: 13px;
+    padding: 0 6px;
+  }
+  .btn-link-text:hover { text-decoration: underline; }
+
+  /* Inputs */
+  input[type="text"],
+  input[type="search"],
+  input[type="email"],
+  input[type="number"],
+  select {
+    height: 40px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 0 12px;
+    font-size: 14px;
+    font-family: inherit;
+    background: #fff;
+    color: var(--text-primary);
+    width: 100%;
+  }
+
+  input:focus, select:focus {
+    outline: none;
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+  }
+
+  label {
+    display: block;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-secondary);
+    margin-bottom: 4px;
+  }
+
+  .form-row {
+    display: flex;
+    flex-direction: column;
+    margin-bottom: 16px;
+  }
+
+  .form-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+  }
+
+  /* Tables */
+  table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  thead th {
+    text-align: left;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-secondary);
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+    user-select: none;
+  }
+
+  tbody td {
+    padding: 12px;
+    border-bottom: 1px solid var(--border);
+    font-size: 14px;
+  }
+
+  tbody tr:nth-child(even) {
+    background: #FAFBFC;
+  }
+
+  tbody tr:hover {
+    background: #F3F4F6;
+  }
+
+  .table-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 16px;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  .table-toolbar input { max-width: 320px; }
+
+  .empty-row td {
+    text-align: center;
+    color: var(--text-secondary);
+    padding: 24px 12px;
+  }
+
+  /* Status pill */
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 10px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+  }
+
+  .pill-success { background: rgba(22, 163, 74, 0.12); color: var(--success); }
+  .pill-warning { background: rgba(217, 119, 6, 0.12); color: var(--warning); }
+  .pill-danger { background: rgba(220, 38, 38, 0.12); color: var(--danger); }
+
+  /* List items */
+  .list-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .list-item:last-child { border-bottom: none; }
+
+  .list-item-icon {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: #EFF6FF;
+    color: var(--primary);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 600;
+    font-size: 13px;
+    flex-shrink: 0;
+  }
+
+  .list-item-body {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .list-item-primary { font-weight: 500; }
+  .list-item-secondary { color: var(--text-secondary); font-size: 12px; }
+
+  /* Modal */
+  .modal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.4);
+    align-items: center;
+    justify-content: center;
+    z-index: 100;
+  }
+
+  .modal-overlay.open { display: flex; }
+
+  .modal {
+    width: 480px;
+    max-width: calc(100vw - 32px);
+    background: var(--bg-card);
+    border-radius: 8px;
+    padding: 24px;
+    box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+  }
+
+  .modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 16px;
+  }
+
+  .modal-close {
+    cursor: pointer;
+    border: none;
+    background: none;
+    font-size: 18px;
+    color: var(--text-secondary);
+    line-height: 1;
+  }
+
+  .modal-footer {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: 16px;
+  }
+
+  .divider { border: none; border-top: 1px solid var(--border); margin: 8px 0; }
+
+  .page-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 16px;
+  }
+
+  .hidden { display: none !important; }
+
+  .toast {
+    position: fixed;
+    bottom: 24px;
+    right: 24px;
+    background: var(--text-primary);
+    color: #fff;
+    padding: 10px 16px;
+    border-radius: 6px;
+    font-size: 13px;
+    z-index: 200;
+    opacity: 0;
+    transform: translateY(8px);
+    transition: opacity 0.2s ease, transform 0.2s ease;
+    pointer-events: none;
+  }
+
+  .toast.show {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  /* Responsive sidebar collapse */
+  @media (max-width: 768px) {
+    .sidebar { width: 64px; }
+    .sidebar-brand span.brand-text,
+    .nav-item a span.nav-label { display: none; }
+    .main { margin-left: 64px; }
+    .form-grid { grid-template-columns: 1fr; }
+    .grid-4 { grid-template-columns: 1fr 1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- Sidebar -->
+  <nav class="sidebar" id="sidebar">
+    <div class="sidebar-brand">
+      <span class="nav-icon">🏢</span>
+      <span class="brand-text">&nbsp;Business OS</span>
+    </div>
+    <ul class="nav-list">
+      <li class="nav-item active" data-view="dashboard">
+        <a href="#dashboard"><span class="nav-icon">🏠</span><span class="nav-label">Dashboard</span></a>
+      </li>
+      <li class="nav-item" data-view="customers">
+        <a href="#customers"><span class="nav-icon">👥</span><span class="nav-label">Customers</span></a>
+      </li>
+      <li class="nav-item" data-view="inventory">
+        <a href="#inventory"><span class="nav-icon">📦</span><span class="nav-label">Inventory</span></a>
+      </li>
+      <li class="nav-item" data-view="orders">
+        <a href="#orders"><span class="nav-icon">🧾</span><span class="nav-label">Orders</span></a>
+      </li>
+    </ul>
+    <ul class="nav-bottom">
+      <li class="nav-item" data-view="settings">
+        <a href="#settings"><span class="nav-icon">⚙️</span><span class="nav-label">Settings</span></a>
+      </li>
+    </ul>
+  </nav>
+
+  <!-- Main -->
+  <div class="main">
+    <header class="topbar">
+      <h1 id="page-title">Dashboard</h1>
+      <div class="topbar-search">
+        <input type="search" id="global-search" placeholder="Search..." aria-label="Search" />
+      </div>
+      <div class="user-menu">
+        <div class="avatar">JD</div>
+        <span class="meta">Jane Doe</span>
+      </div>
+    </header>
+
+    <div class="content">
+
+      <!-- DASHBOARD VIEW -->
+      <section id="view-dashboard" class="view">
+        <div class="section grid grid-4">
+          <div class="card stat-card">
+            <div class="stat-label">Total Customers</div>
+            <div class="stat-value" id="stat-customers">0</div>
+          </div>
+          <div class="card stat-card">
+            <div class="stat-label">Items in Stock</div>
+            <div class="stat-value" id="stat-inventory">0</div>
+          </div>
+          <div class="card stat-card">
+            <div class="stat-label">Open Orders</div>
+            <div class="stat-value" id="stat-orders">0</div>
+          </div>
+          <div class="card stat-card">
+            <div class="stat-label">Revenue This Month</div>
+            <div class="stat-value" id="stat-revenue">$0.00</div>
+          </div>
+        </div>
+
+        <div class="section card">
+          <h2>Recent Orders</h2>
+          <table>
+            <thead>
+              <tr>
+                <th>Order ID</th>
+                <th>Customer</th>
+                <th>Status</th>
+                <th>Total</th>
+                <th>Date</th>
+              </tr>
+            </thead>
+            <tbody id="recent-orders-body">
+            </tbody>
+          </table>
+        </div>
+
+        <div class="section card">
+          <h2>Low Stock Inventory</h2>
+          <div id="low-stock-list"></div>
+        </div>
+
+        <div class="section card">
+          <h2>Recent Customers</h2>
+          <div id="recent-customers-list"></div>
+        </div>
+      </section>
+
+      <!-- CUSTOMERS VIEW -->
+      <section id="view-customers" class="view hidden">
+        <div class="section card">
+          <div class="page-header">
+            <h2 style="margin-bottom:0;">Customers</h2>
+            <button class="btn btn-primary btn-md" data-open-modal="customer-modal" id="add-customer-btn">+ Add Customer</button>
+          </div>
+          <div class="table-toolbar">
+            <input type="text" id="customer-search" placeholder="Search customers..." />
+          </div>
+          <table>
+            <thead>
+              <tr>
+                <th>Name</th>
+                <th>Email</th>
+                <th>Phone</th>
+                <th>Last Order</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody id="customers-body">
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- INVENTORY VIEW -->
+      <section id="view-inventory" class="view hidden">
+        <div class="section card">
+          <div class="page-header">
+            <h2 style="margin-bottom:0;">Inventory</h2>
+            <button class="btn btn-primary btn-md" data-open-modal="inventory-modal" id="add-inventory-btn">+ Add Item</button>
+          </div>
+          <div class="table-toolbar">
+            <input type="text" id="inventory-search" placeholder="Search inventory..." />
+          </div>
+          <table>
+            <thead>
+              <tr>
+                <th>Item Name</th>
+                <th>SKU</th>
+                <th>Quantity</th>
+                <th>Unit Price</th>
+                <th>Status</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody id="inventory-body">
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- ORDERS VIEW -->
+      <section id="view-orders" class="view hidden">
+        <div class="section card">
+          <div class="page-header">
+            <h2 style="margin-bottom:0;">Orders</h2>
+            <button class="btn btn-primary btn-md" data-open-modal="order-modal" id="add-order-btn">+ New Order</button>
+          </div>
+          <div class="table-toolbar">
+            <input type="text" id="order-search" placeholder="Search orders..." />
+          </div>
+          <table>
+            <thead>
+              <tr>
+                <th>Order ID</th>
+                <th>Customer</th>
+                <th>Status</th>
+                <th>Total</th>
+                <th>Date</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody id="orders-body">
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- SETTINGS VIEW -->
+      <section id="view-settings" class="view hidden">
+        <div class="section card">
+          <h2>Settings</h2>
+          <p class="meta">Account and application settings go here.</p>
+        </div>
+      </section>
+
+    </div>
+  </div>
+</div>
+
+<!-- Customer Modal -->
+<div class="modal-overlay" id="customer-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <h2 id="customer-modal-title">Add Customer</h2>
+      <button class="modal-close" data-close-modal>&times;</button>
+    </div>
+    <form id="customer-form">
+      <input type="hidden" id="cust-id" />
+      <div class="form-grid">
+        <div class="form-row">
+          <label for="cust-name">Name</label>
+          <input type="text" id="cust-name" placeholder="Full name" required />
+        </div>
+        <div class="form-row">
+          <label for="cust-email">Email</label>
+          <input type="email" id="cust-email" placeholder="name@example.com" required />
+        </div>
+      </div>
+      <div class="form-row">
+        <label for="cust-phone">Phone</label>
+        <input type="text" id="cust-phone" placeholder="(555) 000-0000" />
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary btn-md" data-close-modal>Cancel</button>
+        <button type="submit" class="btn btn-primary btn-md">Save Customer</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Inventory Modal -->
+<div class="modal-overlay" id="inventory-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <h2 id="inventory-modal-title">Add Inventory Item</h2>
+      <button class="modal-close" data-close-modal>&times;</button>
+    </div>
+    <form id="inventory-form">
+      <input type="hidden" id="item-id" />
+      <div class="form-grid">
+        <div class="form-row">
+          <label for="item-name">Item Name</label>
+          <input type="text" id="item-name" placeholder="Item name" required />
+        </div>
+        <div class="form-row">
+          <label for="item-sku">SKU</label>
+          <input type="text" id="item-sku" placeholder="SKU-0000" required />
+        </div>
+      </div>
+      <div class="form-grid">
+        <div class="form-row">
+          <label for="item-qty">Quantity</label>
+          <input type="number" id="item-qty" placeholder="0" min="0" required />
+        </div>
+        <div class="form-row">
+          <label for="item-price">Unit Price</label>
+          <input type="number" id="item-price" placeholder="0.00" min="0" step="0.01" required />
+        </div>
+      </div>
+      <div class="form-row">
+        <label for="item-reorder">Reorder Threshold</label>
+        <input type="number" id="item-reorder" placeholder="5" min="0" />
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary btn-md" data-close-modal>Cancel</button>
+        <button type="submit" class="btn btn-primary btn-md">Save Item</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Order Modal -->
+<div class="modal-overlay" id="order-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <h2 id="order-modal-title">New Order</h2>
+      <button class="modal-close" data-close-modal>&times;</button>
+    </div>
+    <form id="order-form">
+      <input type="hidden" id="order-id" />
+      <div class="form-row">
+        <label for="order-customer">Customer</label>
+        <select id="order-customer" required></select>
+      </div>
+      <div class="form-grid">
+        <div class="form-row">
+          <label for="order-total">Total</label>
+          <input type="number" id="order-total" placeholder="0.00" min="0" step="0.01" required />
+        </div>
+        <div class="form-row">
+          <label for="order-status">Status</label>
+          <select id="order-status">
+            <option value="pending">Pending</option>
+            <option value="fulfilled">Fulfilled</option>
+            <option value="cancelled">Cancelled</option>
+          </select>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary btn-md" data-close-modal>Cancel</button>
+        <button type="submit" class="btn btn-primary btn-md">Save Order</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/**
+ * localStorage data layer for the business dashboard.
+ * Provides schema + CRUD helpers for customers, inventory/products, and orders/invoices.
+ */
+const DB_KEYS = {
+  customers: 'biz_customers',
+  products: 'biz_products',
+  orders: 'biz_orders',
+};
+
+const DB_VERSION = 1;
+const DB_VERSION_KEY = 'biz_db_version';
+
+function _uid(prefix) {
+  return `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
+}
+
+function _read(key) {
+  try {
+    const raw = localStorage.getItem(key);
+    return raw ? JSON.parse(raw) : [];
+  } catch (e) {
+    console.error(`Failed to read ${key} from localStorage`, e);
+    return [];
+  }
+}
+
+function _write(key, records) {
+  localStorage.setItem(key, JSON.stringify(records));
+}
+
+function seedDatabase() {
+  const alreadySeeded = localStorage.getItem(DB_VERSION_KEY);
+  if (alreadySeeded) return;
+
+  const now = new Date().toISOString();
+
+  const customers = [
+    { id: _uid('cust'), name: 'Alicia Cole', email: 'alicia.cole@example.com', phone: '(555) 010-1234', address: '', createdAt: now, lastOrderDate: now },
+    { id: _uid('cust'), name: 'Ben Turner', email: 'ben.turner@example.com', phone: '(555) 010-5678', address: '', createdAt: now, lastOrderDate: now },
+  ];
+
+  const products = [
+    { id: _uid('prod'), name: 'Wireless Mouse', sku: 'WM-1002', quantity: 4, reorderThreshold: 10, price: 19.99, createdAt: now },
+    { id: _uid('prod'), name: 'USB-C Cable 1m', sku: 'UC-2201', quantity: 7, reorderThreshold: 10, price: 8.50, createdAt: now },
+    { id: _uid('prod'), name: 'Mechanical Keyboard', sku: 'MK-3305', quantity: 52, reorderThreshold: 10, price: 74.00, createdAt: now },
+  ];
+
+  const orders = [
+    {
+      id: _uid('ord'),
+      customerId: customers[0].id,
+      status: 'fulfilled',
+      items: [{ productId: null, name: 'Manual entry', quantity: 1, unitPrice: 220.00 }],
+      total: 220.00,
+      date: now,
+      createdAt: now,
+    },
+    {
+      id: _uid('ord'),
+      customerId: customers[1].id,
+      status: 'pending',
+      items: [{ productId: null, name: 'Manual entry', quantity: 1, unitPrice: 89.50 }],
+      total: 89.50,
+      date: now,
+      createdAt: now,
+    },
+  ];
+
+  _write(DB_KEYS.customers, customers);
+  _write(DB_KEYS.products, products);
+  _write(DB_KEYS.orders, orders);
+  localStorage.setItem(DB_VERSION_KEY, String(DB_VERSION));
+}
+
+const Customers = {
+  list() {
+    return _read(DB_KEYS.customers);
+  },
+  get(id) {
+    return this.list().find((c) => c.id === id) || null;
+  },
+  create({ name, email, phone = '', address = '' }) {
+    const records = this.list();
+    const record = {
+      id: _uid('cust'),
+      name,
+      email,
+      phone,
+      address,
+      createdAt: new Date().toISOString(),
+      lastOrderDate: null,
+    };
+    records.push(record);
+    _write(DB_KEYS.customers, records);
+    return record;
+  },
+  update(id, updates) {
+    const records = this.list();
+    const idx = records.findIndex((c) => c.id === id);
+    if (idx === -1) return null;
+    records[idx] = { ...records[idx], ...updates, id };
+    _write(DB_KEYS.customers, records);
+    return records[idx];
+  },
+  remove(id) {
+    const records = this.list().filter((c) => c.id !== id);
+    _write(DB_KEYS.customers, records);
+    return true;
+  },
+};
+
+const Products = {
+  list() {
+    return _read(DB_KEYS.products);
+  },
+  get(id) {
+    return this.list().find((p) => p.id === id) || null;
+  },
+  create({ name, sku, quantity = 0, reorderThreshold = 5, price = 0 }) {
+    const records = this.list();
+    const record = {
+      id: _uid('prod'),
+      name,
+      sku,
+      quantity,
+      reorderThreshold,
+      price,
+      createdAt: new Date().toISOString(),
+    };
+    records.push(record);
+    _write(DB_KEYS.products, records);
+    return record;
+  },
+  update(id, updates) {
+    const records = this.list();
+    const idx = records.findIndex((p) => p.id === id);
+    if (idx === -1) return null;
+    records[idx] = { ...records[idx], ...updates, id };
+    _write(DB_KEYS.products, records);
+    return records[idx];
+  },
+  remove(id) {
+    const records = this.list().filter((p) => p.id !== id);
+    _write(DB_KEYS.products, records);
+    return true;
+  },
+  adjustQuantity(id, delta) {
+    const record = this.get(id);
+    if (!record) return null;
+    return this.update(id, { quantity: Math.max(0, record.quantity + delta) });
+  },
+  lowStock() {
+    return this.list().filter((p) => p.quantity <= p.reorderThreshold);
+  },
+};
+
+const Orders = {
+  list() {
+    return _read(DB_KEYS.orders);
+  },
+  get(id) {
+    return this.list().find((o) => o.id === id) || null;
+  },
+  create({ customerId, items, status = 'pending' }) {
+    const records = this.list();
+    const total = items.reduce((sum, item) => sum + item.quantity * item.unitPrice, 0);
+    const now = new Date().toISOString();
+    const record = {
+      id: _uid('ord'),
+      customerId,
+      status,
+      items,
+      total,
+      date: now,
+      createdAt: now,
+    };
+    records.push(record);
+    _write(DB_KEYS.orders, records);
+
+    items.forEach((item) => {
+      if (item.productId) Products.adjustQuantity(item.productId, -item.quantity);
+    });
+    Customers.update(customerId, { lastOrderDate: now });
+
+    return record;
+  },
+  update(id, updates) {
+    const records = this.list();
+    const idx = records.findIndex((o) => o.id === id);
+    if (idx === -1) return null;
+    records[idx] = { ...records[idx], ...updates, id };
+    _write(DB_KEYS.orders, records);
+    return records[idx];
+  },
+  remove(id) {
+    const records = this.list().filter((o) => o.id !== id);
+    _write(DB_KEYS.orders, records);
+    return true;
+  },
+  recent(limit = 5) {
+    return [...this.list()]
+      .sort((a, b) => new Date(b.date) - new Date(a.date))
+      .slice(0, limit);
+  },
+};
+
+const Stats = {
+  summary() {
+    const customers = Customers.list();
+    const products = Products.list();
+    const orders = Orders.list();
+
+    const now = new Date();
+    const revenueThisMonth = orders
+      .filter((o) => {
+        const d = new Date(o.date);
+        return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
+      })
+      .reduce((sum, o) => sum + o.total, 0);
+
+    return {
+      totalCustomers: customers.length,
+      itemsInStock: products.reduce((sum, p) => sum + p.quantity, 0),
+      openOrders: orders.filter((o) => o.status === 'pending').length,
+      revenueThisMonth,
+    };
+  },
+};
+
+seedDatabase();
+</script>
+
+<script>
+/* ---------------- View wiring: nav, modals, rendering, CRUD event handlers ---------------- */
+document.addEventListener("DOMContentLoaded", () => {
+  const navItems = document.querySelectorAll(".nav-item[data-view]");
+  const views = document.querySelectorAll(".view");
+  const pageTitle = document.getElementById("page-title");
+  const toastEl = document.getElementById("toast");
+
+  let editingCustomerId = null;
+  let editingItemId = null;
+  let editingOrderId = null;
+
+  function showToast(message) {
+    toastEl.textContent = message;
+    toastEl.classList.add("show");
+    setTimeout(() => toastEl.classList.remove("show"), 1800);
+  }
+
+  function escapeHtml(str) {
+    return String(str ?? "").replace(/[&<>"']/g, (c) => ({
+      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
+    }[c]));
+  }
+
+  function formatMoney(n) {
+    return `$${Number(n || 0).toFixed(2)}`;
+  }
+
+  function formatDate(iso) {
+    if (!iso) return "—";
+    return new Date(iso).toISOString().slice(0, 10);
+  }
+
+  function statusPill(status) {
+    const s = String(status || "").toLowerCase();
+    const cls = s === "fulfilled" ? "pill-success" : s === "cancelled" ? "pill-danger" : "pill-warning";
+    const label = s.charAt(0).toUpperCase() + s.slice(1);
+    return `<span class="pill ${cls}">${escapeHtml(label)}</span>`;
+  }
+
+  /* -------- View / nav switching -------- */
+  function showView(viewName) {
+    views.forEach((v) => v.classList.add("hidden"));
+    const target = document.getElementById(`view-${viewName}`);
+    if (target) target.classList.remove("hidden");
+
+    navItems.forEach((item) => item.classList.remove("active"));
+    const activeNav = document.querySelector(`.nav-item[data-view="${viewName}"]`);
+    if (activeNav) activeNav.classList.add("active");
+
+    if (pageTitle) {
+      pageTitle.textContent = viewName.charAt(0).toUpperCase() + viewName.slice(1);
+    }
+
+    renderAll();
+  }
+
+  navItems.forEach((item) => {
+    item.addEventListener("click", (e) => {
+      e.preventDefault();
+      showView(item.dataset.view);
+    });
+  });
+
+  /* -------- Modal open/close -------- */
+  function openModal(id) {
+    document.getElementById(id).classList.add("open");
+  }
+  function closeModal(id) {
+    document.getElementById(id).classList.remove("open");
+  }
+
+  document.getElementById("add-customer-btn").addEventListener("click", () => {
+    editingCustomerId = null;
+    document.getElementById("customer-modal-title").textContent = "Add Customer";
+    document.getElementById("customer-form").reset();
+    document.getElementById("cust-id").value = "";
+  });
+
+  document.getElementById("add-inventory-btn").addEventListener("click", () => {
+    editingItemId = null;
+    document.getElementById("inventory-modal-title").textContent = "Add Inventory Item";
+    document.getElementById("inventory-form").reset();
+    document.getElementById("item-id").value = "";
+  });
+
+  document.getElementById("add-order-btn").addEventListener("click", () => {
+    editingOrderId = null;
+    document.getElementById("order-modal-title").textContent = "New Order";
+    document.getElementById("order-form").reset();
+    document.getElementById("order-id").value = "";
+    populateCustomerSelect();
+  });
+
+  document.querySelectorAll("[data-open-modal]").forEach((btn) => {
+    btn.addEventListener("click", () => openModal(btn.dataset.openModal));
+  });
+
+  document.querySelectorAll("[data-close-modal]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      btn.closest(".modal-overlay").classList.remove("open");
+    });
+  });
+
+  document.querySelectorAll(".modal-overlay").forEach((overlay) => {
+    overlay.addEventListener("click", (e) => {
+      if (e.target === overlay) overlay.classList.remove("open");
+    });
+  });
+
+  /* -------- Customers: list / add / edit / delete -------- */
+  function populateCustomerSelect() {
+    const select = document.getElementById("order-customer");
+    const customers = Customers.list();
+    select.innerHTML = customers.map((c) => `<option value="${c.id}">${escapeHtml(c.name)}</option>`).join("");
+  }
+
+  function renderCustomers() {
+    const body = document.getElementById("customers-body");
+    const query = (document.getElementById("customer-search").value || "").toLowerCase();
+    const rows = Customers.list().filter((c) =>
+      !query || c.name.toLowerCase().includes(query) || c.email.toLowerCase().includes(query)
+    );
+
+    if (!rows.length) {
+      body.innerHTML = `<tr class="empty-row"><td colspan="5">No customers yet. Click "+ Add Customer" to create one.</td></tr>`;
+      return;
+    }
+
+    body.innerHTML = rows.map((c) => `
+      <tr data-id="${c.id}">
+        <td>${escapeHtml(c.name)}</td>
+        <td>${escapeHtml(c.email)}</td>
+        <td>${escapeHtml(c.phone || "—")}</td>
+        <td>${formatDate(c.lastOrderDate)}</td>
+        <td>
+          <button class="btn-link-text" data-edit-customer="${c.id}">Edit</button>
+          <button class="btn-danger-text" data-delete-customer="${c.id}">Delete</button>
+        </td>
+      </tr>
+    `).join("");
+
+    body.querySelectorAll("[data-edit-customer]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const c = Customers.get(btn.dataset.editCustomer);
+        if (!c) return;
+        editingCustomerId = c.id;
+        document.getElementById("customer-modal-title").textContent = "Edit Customer";
+        document.getElementById("cust-id").value = c.id;
+        document.getElementById("cust-name").value = c.name;
+        document.getElementById("cust-email").value = c.email;
+        document.getElementById("cust-phone").value = c.phone || "";
+        openModal("customer-modal");
+      });
+    });
+
+    body.querySelectorAll("[data-delete-customer]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        if (!confirm("Delete this customer?")) return;
+        Customers.remove(btn.dataset.deleteCustomer);
+        showToast("Customer deleted");
+        renderAll();
+      });
+    });
+  }
+
+  document.getElementById("customer-form").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const id = document.getElementById("cust-id").value;
+    const data = {
+      name: document.getElementById("cust-name").value.trim(),
+      email: document.getElementById("cust-email").value.trim(),
+      phone: document.getElementById("cust-phone").value.trim(),
+    };
+    if (id) {
+      Customers.update(id, data);
+      showToast("Customer updated");
+    } else {
+      Customers.create(data);
+      showToast("Customer added");
+    }
+    closeModal("customer-modal");
+    renderAll();
+  });
+
+  /* -------- Inventory: list / add / edit / delete -------- */
+  function renderInventory() {
+    const body = document.getElementById("inventory-body");
+    const query = (document.getElementById("inventory-search").value || "").toLowerCase();
+    const rows = Products.list().filter((p) =>
+      !query || p.name.toLowerCase().includes(query) || p.sku.toLowerCase().includes(query)
+    );
+
+    if (!rows.length) {
+      body.innerHTML = `<tr class="empty-row"><td colspan="6">No inventory items yet. Click "+ Add Item" to create one.</td></tr>`;
+      return;
+    }
+
+    body.innerHTML = rows.map((p) => {
+      const low = p.quantity <= p.reorderThreshold;
+      const outOfStock = p.quantity <= 0;
+      const statusHtml = outOfStock
+        ? `<span class="pill pill-danger">Out of Stock</span>`
+        : low
+          ? `<span class="pill pill-warning">Low Stock</span>`
+          : `<span class="pill pill-success">In Stock</span>`;
+      return `
+        <tr data-id="${p.id}">
+          <td>${escapeHtml(p.name)}</td>
+          <td>${escapeHtml(p.sku)}</td>
+          <td>${p.quantity}</td>
+          <td>${formatMoney(p.price)}</td>
+          <td>${statusHtml}</td>
+          <td>
+            <button class="btn-link-text" data-edit-item="${p.id}">Edit</button>
+            <button class="btn-danger-text" data-delete-item="${p.id}">Delete</button>
+          </td>
+        </tr>
+      `;
+    }).join("");
+
+    body.querySelectorAll("[data-edit-item]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const p = Products.get(btn.dataset.editItem);
+        if (!p) return;
+        editingItemId = p.id;
+        document.getElementById("inventory-modal-title").textContent = "Edit Inventory Item";
+        document.getElementById("item-id").value = p.id;
+        document.getElementById("item-name").value = p.name;
+        document.getElementById("item-sku").value = p.sku;
+        document.getElementById("item-qty").value = p.quantity;
+        document.getElementById("item-price").value = p.price;
+        document.getElementById("item-reorder").value = p.reorderThreshold;
+        openModal("inventory-modal");
+      });
+    });
+
+    body.querySelectorAll("[data-delete-item]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        if (!confirm("Delete this inventory item?")) return;
+        Products.remove(btn.dataset.deleteItem);
+        showToast("Item deleted");
+        renderAll();
+      });
+    });
+  }
+
+  document.getElementById("inventory-form").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const id = document.getElementById("item-id").value;
+    const data = {
+      name: document.getElementById("item-name").value.trim(),
+      sku: document.getElementById("item-sku").value.trim(),
+      quantity: Number(document.getElementById("item-qty").value) || 0,
+      price: Number(document.getElementById("item-price").value) || 0,
+      reorderThreshold: Number(document.getElementById("item-reorder").value) || 5,
+    };
+    if (id) {
+      Products.update(id, data);
+      showToast("Item updated");
+    } else {
+      Products.create(data);
+      showToast("Item added");
+    }
+    closeModal("inventory-modal");
+    renderAll();
+  });
+
+  /* -------- Orders: list / add / edit / delete -------- */
+  function renderOrders() {
+    const body = document.getElementById("orders-body");
+    const query = (document.getElementById("order-search").value || "").toLowerCase();
+    const customers = Customers.list();
+    const customerName = (id) => customers.find((c) => c.id === id)?.name || "Unknown";
+
+    const rows = Orders.list().filter((o) =>
+      !query || customerName(o.customerId).toLowerCase().includes(query) || o.status.toLowerCase().includes(query)
+    );
+
+    if (!rows.length) {
+      body.innerHTML = `<tr class="empty-row"><td colspan="6">No orders yet. Click "+ New Order" to create one.</td></tr>`;
+      return;
+    }
+
+    body.innerHTML = [...rows].sort((a, b) => new Date(b.date) - new Date(a.date)).map((o) => `
+      <tr data-id="${o.id}">
+        <td>#${o.id.slice(-5).toUpperCase()}</td>
+        <td>${escapeHtml(customerName(o.customerId))}</td>
+        <td>${statusPill(o.status)}</td>
+        <td>${formatMoney(o.total)}</td>
+        <td>${formatDate(o.date)}</td>
+        <td>
+          <button class="btn-link-text" data-edit-order="${o.id}">Edit</button>
+          <button class="btn-danger-text" data-delete-order="${o.id}">Delete</button>
+        </td>
+      </tr>
+    `).join("");
+
+    body.querySelectorAll("[data-edit-order]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const o = Orders.get(btn.dataset.editOrder);
+        if (!o) return;
+        editingOrderId = o.id;
+        document.getElementById("order-modal-title").textContent = "Edit Order";
+        populateCustomerSelect();
+        document.getElementById("order-id").value = o.id;
+        document.getElementById("order-customer").value = o.customerId;
+        document.getElementById("order-total").value = o.total;
+        document.getElementById("order-status").value = o.status;
+        openModal("order-modal");
+      });
+    });
+
+    body.querySelectorAll("[data-delete-order]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        if (!confirm("Delete this order?")) return;
+        Orders.remove(btn.dataset.deleteOrder);
+        showToast("Order deleted");
+        renderAll();
+      });
+    });
+  }
+
+  document.getElementById("order-form").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const id = document.getElementById("order-id").value;
+    const customerId = document.getElementById("order-customer").value;
+    const total = Number(document.getElementById("order-total").value) || 0;
+    const status = document.getElementById("order-status").value;
+
+    if (id) {
+      Orders.update(id, { customerId, total, status });
+      showToast("Order updated");
+    } else {
+      Orders.create({
+        customerId,
+        status,
+        items: [{ productId: null, name: "Manual entry", quantity: 1, unitPrice: total }],
+      });
+      showToast("Order created");
+    }
+    closeModal("order-modal");
+    renderAll();
+  });
+
+  /* -------- Dashboard -------- */
+  function renderDashboard() {
+    const stats = Stats.summary();
+    document.getElementById("stat-customers").textContent = stats.totalCustomers;
+    document.getElementById("stat-inventory").textContent = stats.itemsInStock;
+    document.getElementById("stat-orders").textContent = stats.openOrders;
+    document.getElementById("stat-revenue").textContent = formatMoney(stats.revenueThisMonth);
+
+    const customers = Customers.list();
+    const customerName = (id) => customers.find((c) => c.id === id)?.name || "Unknown";
+
+    const recentOrdersBody = document.getElementById("recent-orders-body");
+    const recent = Orders.recent(5);
+    recentOrdersBody.innerHTML = recent.length
+      ? recent.map((o) => `
+          <tr>
+            <td>#${o.id.slice(-5).toUpperCase()}</td>
+            <td>${escapeHtml(customerName(o.customerId))}</td>
+            <td>${statusPill(o.status)}</td>
+            <td>${formatMoney(o.total)}</td>
+            <td>${formatDate(o.date)}</td>
+          </tr>
+        `).join("")
+      : `<tr class="empty-row"><td colspan="5">No orders yet.</td></tr>`;
+
+    const lowStockList = document.getElementById("low-stock-list");
+    const lowStock = Products.lowStock();
+    lowStockList.innerHTML = lowStock.length
+      ? lowStock.map((p) => `
+          <div class="list-item">
+            <div class="list-item-icon">📦</div>
+            <div class="list-item-body">
+              <div class="list-item-primary">${escapeHtml(p.name)}</div>
+              <div class="list-item-secondary">SKU: ${escapeHtml(p.sku)} · ${p.quantity} remaining</div>
+            </div>
+          </div>
+        `).join("")
+      : `<p class="meta">No low stock items.</p>`;
+
+    const recentCustomersList = document.getElementById("recent-customers-list");
+    const recentCustomers = [...customers]
+      .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
+      .slice(0, 5);
+    recentCustomersList.innerHTML = recentCustomers.length
+      ? recentCustomers.map((c) => `
+          <div class="list-item">
+            <div class="list-item-icon">${escapeHtml(c.name.split(" ").map((n) => n[0]).slice(0, 2).join("").toUpperCase())}</div>
+            <div class="list-item-body">
+              <div class="list-item-primary">${escapeHtml(c.name)}</div>
+              <div class="list-item-secondary">${escapeHtml(c.email)} · last order ${formatDate(c.lastOrderDate)}</div>
+            </div>
+          </div>
+        `).join("")
+      : `<p class="meta">No customers yet.</p>`;
+  }
+
+  /* -------- Global render + search wiring -------- */
+  function renderAll() {
+    renderDashboard();
+    renderCustomers();
+    renderInventory();
+    renderOrders();
+  }
+
+  document.getElementById("customer-search").addEventListener("input", renderCustomers);
+  document.getElementById("inventory-search").addEventListener("input", renderInventory);
+  document.getElementById("order-search").addEventListener("input", renderOrders);
+
+  populateCustomerSelect();
+  renderAll();
+});
+</script>
+</body>
+</html>

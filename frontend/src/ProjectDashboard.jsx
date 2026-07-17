@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useReducer, useRef } from 'react'
+import { useEffect, useMemo, useReducer, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import './App.css'
 import { API_BASE, ROLES, OPTIONAL_ROLES, roleLabel } from './api'
@@ -7,7 +7,10 @@ import TaskGraph from './TaskGraph'
 const initialState = {
   projectId: null,
   brief: null,
-  runStatus: 'idle', // idle | running | done | failed
+  runStatus: 'idle', // idle | running | awaiting_client | awaiting_approval | done | failed | interrupted
+  discoveryQuestions: [],
+  proposal: null, // { architectureNote, taskCount }
+  simulateClient: false,
   teamShape: null,
   tasks: {}, // id -> {id, title, owner, status, attempt, model, instance_id}
   activeInstances: {}, // instance_id -> {role, model, taskId}
@@ -30,6 +33,12 @@ function reducer(state, action) {
     case 'resumed':
       return { ...state, runStatus: 'running' }
 
+    case 'discovery_answered':
+      return { ...state, runStatus: 'running' }
+
+    case 'proposal_decided':
+      return { ...state, runStatus: 'running', proposal: null }
+
     case 'hydrate': {
       // Populates state from GET /company/projects/:id when landing on an
       // already-running or already-done project (via the project list or
@@ -39,12 +48,14 @@ function reducer(state, action) {
       const snap = action.snapshot
       const tasks = {}
       for (const t of snap.tasks || []) tasks[t.id] = t
-      const statusMap = { done: 'done', failed: 'failed', interrupted: 'interrupted' }
+      const statusMap = { done: 'done', failed: 'failed', interrupted: 'interrupted', awaiting_client: 'awaiting_client', awaiting_approval: 'awaiting_approval' }
       return {
         ...state,
         projectId: action.projectId,
         brief: snap.brief,
         runStatus: statusMap[snap.status] || 'running',
+        discoveryQuestions: snap.discovery_questions || [],
+        simulateClient: !!snap.simulate_client,
         teamShape: snap.team_shape && Object.keys(snap.team_shape).length ? snap.team_shape : null,
         tasks,
         totalCost: action.totalCost || 0,
@@ -144,6 +155,37 @@ function reducer(state, action) {
         case 'team_shape': {
           return { ...state, teamShape: event.payload }
         }
+        case 'discovery_questions': {
+          const p = event.payload || {}
+          const questions = p.questions || []
+          const text = `Before the team gets started, a few quick questions: ${questions.map((q, i) => `(${i + 1}) ${q}`).join(' ')}`
+          return {
+            ...state,
+            runStatus: 'awaiting_client',
+            discoveryQuestions: questions,
+            feed: feedPush(state, { kind: 'decision', from: p.from_display, to: p.to_display, text }),
+          }
+        }
+        case 'change_request_started': {
+          const p = event.payload || {}
+          const text = `Change request: ${p.request}`
+          return {
+            ...state,
+            runStatus: 'running',
+            finalSummary: null,
+            feed: feedPush(state, { kind: 'decision', from: p.from_display, to: p.to_display, text }),
+          }
+        }
+        case 'proposal_ready': {
+          const p = event.payload || {}
+          const text = `Proposal ready — ${p.task_count} task(s) planned. ${p.architecture_note || ''}`
+          return {
+            ...state,
+            runStatus: 'awaiting_approval',
+            proposal: { architectureNote: p.architecture_note, taskCount: p.task_count },
+            feed: feedPush(state, { kind: 'decision', from: p.from_display, to: p.to_display, text }),
+          }
+        }
         case 'run_failed': {
           return { ...state, runStatus: 'failed', feed: feedPush(state, { kind: 'reassignment', from: 'System', text: event.payload?.error }) }
         }
@@ -192,6 +234,14 @@ function ChatMessage({ item }) {
 export default function ProjectDashboard() {
   const { projectId } = useParams()
   const [state, dispatch] = useReducer(reducer, initialState)
+  const [answers, setAnswers] = useState([])
+  const [submittingAnswers, setSubmittingAnswers] = useState(false)
+  const [revisionText, setRevisionText] = useState('')
+  const [showRevisionBox, setShowRevisionBox] = useState(false)
+  const [submittingProposal, setSubmittingProposal] = useState(false)
+  const [changeRequestText, setChangeRequestText] = useState('')
+  const [submittingChangeRequest, setSubmittingChangeRequest] = useState(false)
+  const [changeRequestSent, setChangeRequestSent] = useState(false)
   const esRef = useRef(null)
 
   // Hydrate from the current snapshot first — this page is now reached by
@@ -220,7 +270,7 @@ export default function ProjectDashboard() {
 
     const es = new EventSource(`${API_BASE}/company/projects/${projectId}/events`)
     esRef.current = es
-    const eventTypes = ['agent_started', 'agent_finished', 'decision', 'task_status', 'qa_verdict', 'reassignment', 'run_complete', 'team_shape', 'run_failed', 'hire']
+    const eventTypes = ['agent_started', 'agent_finished', 'decision', 'task_status', 'qa_verdict', 'reassignment', 'run_complete', 'team_shape', 'run_failed', 'hire', 'discovery_questions', 'proposal_ready', 'change_request_started']
     eventTypes.forEach((type) => {
       es.addEventListener(type, (e) => {
         dispatch({ type: 'sse', event: JSON.parse(e.data) })
@@ -229,6 +279,10 @@ export default function ProjectDashboard() {
 
     return () => es.close()
   }, [projectId])
+
+  useEffect(() => {
+    if (state.runStatus !== 'done') setChangeRequestSent(false)
+  }, [state.runStatus])
 
   useEffect(() => {
     if (state.runStatus !== 'done' || !state.projectId) return
@@ -241,6 +295,65 @@ export default function ProjectDashboard() {
     if (!projectId) return
     const res = await fetch(`${API_BASE}/company/projects/${projectId}/resume`, { method: 'POST' })
     if (res.ok) dispatch({ type: 'resumed' })
+  }
+
+  const submitDiscoveryAnswers = async (skip) => {
+    if (!projectId || submittingAnswers) return
+    setSubmittingAnswers(true)
+    try {
+      const res = await fetch(`${API_BASE}/company/projects/${projectId}/answers`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ answers, skip }),
+      })
+      if (res.ok) {
+        dispatch({ type: 'discovery_answered' })
+        setAnswers([])
+      }
+    } finally {
+      setSubmittingAnswers(false)
+    }
+  }
+
+  const submitProposalDecision = async (action) => {
+    if (!projectId || submittingProposal) return
+    if (action === 'revise' && !revisionText.trim()) {
+      setShowRevisionBox(true)
+      return
+    }
+    setSubmittingProposal(true)
+    try {
+      const res = await fetch(`${API_BASE}/company/projects/${projectId}/proposal`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action, feedback: revisionText }),
+      })
+      if (res.ok) {
+        dispatch({ type: 'proposal_decided' })
+        setRevisionText('')
+        setShowRevisionBox(false)
+      }
+    } finally {
+      setSubmittingProposal(false)
+    }
+  }
+
+  const submitChangeRequest = async () => {
+    if (!projectId || !changeRequestText.trim() || submittingChangeRequest) return
+    setSubmittingChangeRequest(true)
+    try {
+      const res = await fetch(`${API_BASE}/company/projects/${projectId}/change-request`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ request: changeRequestText }),
+      })
+      if (res.ok) {
+        setChangeRequestText('')
+        setChangeRequestSent(true)
+      }
+    } finally {
+      setSubmittingChangeRequest(false)
+    }
   }
 
   const maxCost = Math.max(...Object.values(state.costByModel), 0.001)
@@ -262,10 +375,66 @@ export default function ProjectDashboard() {
         <Link to="/" className="back-link">← Company</Link>
         <span className="project-brief-heading">{state.brief || 'Loading project…'}</span>
         {state.projectId && <span className={`status-pill ${state.runStatus}`}>{state.runStatus}</span>}
+        {state.simulateClient && <span className="autopilot-badge" title="An AI is playing the client on this project">Auto-pilot</span>}
         {state.runStatus === 'interrupted' && (
           <button className="resume-button" onClick={resumeProject}>Resume project</button>
         )}
       </div>
+
+      {state.runStatus === 'awaiting_client' && state.discoveryQuestions.length > 0 && (
+        <div className="discovery-panel">
+          <h2>The Account Manager has a few questions before the team starts</h2>
+          {state.discoveryQuestions.map((q, i) => (
+            <div key={i} className="discovery-field">
+              <label>{q}</label>
+              <input
+                value={answers[i] || ''}
+                onChange={(e) => setAnswers((a) => {
+                  const next = [...a]
+                  next[i] = e.target.value
+                  return next
+                })}
+                placeholder="Your answer…"
+              />
+            </div>
+          ))}
+          <div className="discovery-actions">
+            <button className="discovery-submit" disabled={submittingAnswers} onClick={() => submitDiscoveryAnswers(false)}>
+              {submittingAnswers ? 'Submitting…' : 'Submit answers'}
+            </button>
+            <button className="discovery-skip" disabled={submittingAnswers} onClick={() => submitDiscoveryAnswers(true)}>
+              Skip — build without these
+            </button>
+          </div>
+        </div>
+      )}
+
+      {state.runStatus === 'awaiting_approval' && state.proposal && (
+        <div className="discovery-panel">
+          <h2>Proposal ready — {state.proposal.taskCount} task(s) planned</h2>
+          {state.proposal.architectureNote && <p className="proposal-note">{state.proposal.architectureNote}</p>}
+          <p className="proposal-hint">Review the proposed task list in the graph below, then approve to start building or request one revision.</p>
+          {showRevisionBox && (
+            <div className="discovery-field">
+              <label>What should change?</label>
+              <input
+                value={revisionText}
+                onChange={(e) => setRevisionText(e.target.value)}
+                placeholder="e.g. also add a pricing section"
+                autoFocus
+              />
+            </div>
+          )}
+          <div className="discovery-actions">
+            <button className="discovery-submit" disabled={submittingProposal} onClick={() => submitProposalDecision('approve')}>
+              {submittingProposal ? 'Submitting…' : 'Approve — start building'}
+            </button>
+            <button className="discovery-skip" disabled={submittingProposal} onClick={() => submitProposalDecision('revise')}>
+              {showRevisionBox ? 'Submit revision' : 'Request a revision'}
+            </button>
+          </div>
+        </div>
+      )}
 
       <div className="grid">
         <div className="panel">
@@ -352,6 +521,31 @@ export default function ProjectDashboard() {
             ))
           )}
           {state.finalSummary && <p style={{ fontSize: 13, marginTop: 10 }}>{state.finalSummary}</p>}
+        </div>
+      )}
+
+      {state.runStatus === 'done' && (
+        <div className="panel change-request-panel" style={{ margin: '0 14px 14px' }}>
+          <h2>Request a change</h2>
+          {changeRequestSent ? (
+            <p className="proposal-hint">Submitted — the team is on it. This page will update live as the change is built.</p>
+          ) : (
+            <>
+              <p className="proposal-hint">Something to add or fix on this delivered project? The Delivery Manager will scope it against the existing build.</p>
+              <div className="discovery-field">
+                <input
+                  value={changeRequestText}
+                  onChange={(e) => setChangeRequestText(e.target.value)}
+                  placeholder="e.g. also add a pricing section"
+                />
+              </div>
+              <div className="discovery-actions">
+                <button className="discovery-submit" disabled={submittingChangeRequest || !changeRequestText.trim()} onClick={submitChangeRequest}>
+                  {submittingChangeRequest ? 'Submitting…' : 'Submit change request'}
+                </button>
+              </div>
+            </>
+          )}
         </div>
       )}
     </div>

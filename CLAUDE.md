@@ -107,6 +107,12 @@ python3 scripts/test_bad_owner_regression.py # bad task ownership degrades, does
 python3 scripts/test_scheduler.py            # hire/claim/release/grace-period logic
 python3 scripts/test_promotion.py            # strong contractor -> full-time promotion
 python3 scripts/test_resume.py               # interrupted project resumes correctly
+python3 scripts/test_structured_intake.py    # P0 requirements reach every prompt
+python3 scripts/test_discovery_round.py      # P1 pause/answer/skip/no-pause paths
+python3 scripts/test_proposal_approval.py    # P2 approve/revise/timeout-auto-approve
+python3 scripts/test_change_request.py       # P3 change requests against a done project
+python3 scripts/test_budget_ceiling.py       # P4 budget-ceiling descoping
+python3 scripts/test_client_agent.py         # Client Agent: discovery/proposal/one bounded follow-up
 ```
 
 All fully mocked at the `run_agent` boundary — no real cost, no `claude`
@@ -152,28 +158,62 @@ company roster, elastic contractor hiring, dependency-aware task DAG,
 conversational chat feed, live tool-call execution steps, self-healing
 retry/reassign/drop, full persistence across restarts.
 
-On top of that, a follow-up strategic pass (P1-P4) has also shipped:
+A first follow-up strategic pass then shipped **QA/staffing/DAG/resume**
+improvements: QA now runs real validation commands instead of guessing
+(`node --check`/`py_compile`/HTML parse) and must cite the output; a
+contractor with a strong track record (tasks completed, first-attempt QA
+pass rate — tracked on `EmployeeInstance`) gets promoted to full-time
+instead of released, with an HR chat announcement; the flat task-card list
+became `TaskGraph.jsx`, a real topologically-laid-out dependency graph; a
+project left `interrupted` by a server restart can be resumed via the
+dashboard instead of freezing forever. Plus a **Delete** button in the All
+Projects tab, and the delivered-artifact preview opens in a new tab
+instead of a small embedded iframe.
 
-- **P1 — QA that actually executes.** QA no longer just reads files and
-  guesses; it runs real validation commands (`node --check`,
-  `python3 -m py_compile`, an HTML parse check) and must cite the real
-  output in its verdict.
-- **P2 — Performance-informed staffing.** Per-instance track record
-  (tasks completed, first-attempt QA pass rate) is tracked on each
-  `EmployeeInstance`; a contractor with a strong record gets promoted to
-  full-time instead of released, with an HR chat announcement. Surfaced
-  in the roster UI.
-- **P3 — Real DAG visualization.** The flat task-card list was replaced
-  with `TaskGraph.jsx`, a real topologically-laid-out dependency graph
-  with SVG connectors.
-- **P4 — Resume interrupted projects.** A project left `interrupted` by a
-  server restart can be resumed via the dashboard, re-executing only its
-  unfinished tasks instead of freezing forever.
+A second strategic pass then rebuilt **how projects get scoped and
+approved**, since a single text box is nothing like how a real company
+takes on client work:
 
-Two more small UX additions on top of that: a **Delete** button in the
-All Projects tab (refuses to delete a still-running project), and the
-delivered-artifact preview now opens in a new browser tab instead of a
-small embedded iframe.
+- **Structured intake.** The single brief input became an expandable form
+  (target audience, must-haves, out-of-scope, design notes, deadline,
+  budget ceiling) — every field optional, all folded into the CEO/
+  Architect/Delivery Manager prompts via `company/prompts.py
+  format_requirements`.
+- **Discovery round.** A new `account_manager` role reads the brief and
+  asks 0-4 clarifying questions ONLY when genuinely ambiguous, pausing the
+  project at `awaiting_client`; the client's answers get folded into
+  `requirements` permanently.
+- **Proposal sign-off.** Every project with real tasks pauses at
+  `awaiting_approval` before any building starts, showing the task list
+  and architecture note; one bounded revision is supported; auto-approves
+  after a timeout (`PROPOSAL_APPROVAL_TIMEOUT_S`) so an absent client never
+  hangs a project forever.
+- **Change requests.** A `done`/`interrupted` project can be reopened via
+  `Project.request_change()` — the Delivery Manager scopes new tasks
+  against the EXISTING architecture/files (not a rebuild from scratch),
+  builds/QAs just those, and re-finalizes. Every change is permanently
+  recorded in that project's own `ledger.change_requests`. (Deliberately
+  NOT supported on a project that's actively mid-build right now — same
+  reasoning as "you queue a scope change, you don't interrupt an engineer
+  mid-task.")
+- **Budget enforcement.** A task not yet started gets descoped once
+  accrued cost crosses the client's stated `budget_ceiling`; a task
+  already mid-build finishes normally (`Project._budget_exceeded()`).
+  Reference-file attachments (the other half of this pass's original
+  scope) were explicitly cut as the lowest-ROI, most cuttable item.
+- **Client Agent (auto-pilot).** An opt-in per-project checkbox
+  ("Simulate client") lets an AI play the client instead of a real human:
+  it answers discovery questions, approves/revises the proposal, and — the
+  proactive half — reviews the delivered project once and MAY request
+  exactly one follow-up change (never a second one; bounded the same way
+  every other self-serve loop here is bounded). It is NOT a roster/
+  `Company` role (no cap, no scheduler, no cross-project sharing —
+  `project.py`'s `CLIENT_AGENT` is a plain stand-in, not an
+  `EmployeeInstance`); it's stateless per call, grounded only in that
+  project's own brief/requirements, exactly like every other agent here.
+  Every simulated message is labeled `"the client (simulated)"` in the
+  chat feed — never confused with a real human's decision — and the
+  dashboard shows an "AUTO-PILOT" badge on any such project.
 
 A baseline/comparison mode (single-Opus-instance vs. the full company, to
 quantify the "org beats solo model" thesis with real numbers) was

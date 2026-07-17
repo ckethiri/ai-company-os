@@ -17,7 +17,9 @@ from app.orchestrator.events import bus
 
 async def fake_run_agent(prompt, model, cwd, timeout_s=120.0, on_step=None, allowed_tools=None):
     text = "{}"
-    if "Decide which roles this project genuinely needs" in prompt:
+    if "Decide whether the brief is genuinely ambiguous" in prompt:
+        text = '{"questions": []}'
+    elif "Decide which roles this project genuinely needs" in prompt:
         text = '{"team_shape": {"frontend_dev": true, "backend_dev": false, "qa": false, "ui_ux_designer": false}, "reason": "trivial static page, no QA warranted"}'
     elif "Produce the technical blueprint" in prompt:
         text = '{"architecture_note": "Single static HTML file.", "key_decisions": []}'
@@ -38,6 +40,7 @@ async def fake_run_agent(prompt, model, cwd, timeout_s=120.0, on_step=None, allo
 
 async def main():
     project_module.run_agent = fake_run_agent
+    project_module.PROPOSAL_APPROVAL_TIMEOUT_S = 0.05  # auto-approve near-instantly in tests
 
     runs_root = os.path.join(os.path.dirname(__file__), "..", "..", "ledger", "qa-skip-test-runs")
     os.makedirs(runs_root, exist_ok=True)

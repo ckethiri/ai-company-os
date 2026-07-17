@@ -14,6 +14,8 @@ a dead-end "FAILED" state waiting on a human to fix it:
 """
 import asyncio
 import os
+import re
+from types import SimpleNamespace
 from typing import Optional
 
 from app.agents import prompts as role_prompts
@@ -28,6 +30,10 @@ from app.orchestrator.ledger import Ledger, Task
 MAX_QA_ATTEMPTS = 3
 REASSIGN_AFTER_ATTEMPT = 2
 MAX_CALL_RETRIES = 2
+# P2 proposal sign-off: how long to wait for the client to approve/revise
+# before proceeding on its own — self-healing applies here too, a client
+# who walks away must never leave a project stuck forever.
+PROPOSAL_APPROVAL_TIMEOUT_S = 300
 # QA gets no Write/Edit (it reviews, it doesn't fix) but real execute access
 # so it can actually run a validation command instead of just reading files
 # and guessing — see qa_review_prompt in app/agents/prompts.py.
@@ -35,28 +41,61 @@ QA_ALLOWED_TOOLS = "Read,Bash(node:*),Bash(python3:*),Bash(npm:*)"
 
 
 def display_name(role: str, instance_id: Optional[str] = None) -> str:
+    if role == "client":
+        # Deliberately not in ROLE_POOLS/the roster — the client isn't
+        # company headcount, it's the external party the company serves.
+        # Always labeled distinctly so a simulated answer is never
+        # mistaken for a real human's in the chat feed/decisions log.
+        return "Client (simulated)"
     label = ROLE_POOLS[role].display_name
     if instance_id and "#" in instance_id:
         return f"{label} #{instance_id.split('#')[1]}"
     return label
 
 
+# Not a roster instance (see display_name above) — a plain stand-in so
+# _call()'s generic instance.role/model/instance_id interface works
+# unchanged for client-agent calls, without going through
+# Company/Scheduler at all (no cap, no queueing, nothing to share across
+# projects — each project's client agent is independent and stateless,
+# grounded only in that project's own brief/requirements).
+CLIENT_AGENT = SimpleNamespace(role="client", model="sonnet", instance_id=None)
+
+
 class Project:
-    def __init__(self, brief: str, project_id: str, projects_root: str, scheduler: Scheduler):
+    def __init__(
+        self, brief: str, project_id: str, projects_root: str, scheduler: Scheduler,
+        requirements: Optional[dict] = None, simulate_client: bool = False,
+    ):
         self.project_id = project_id
         self.scheduler = scheduler
         self.project_dir = os.path.join(projects_root, project_id)
         self.artifact_dir = os.path.join(self.project_dir, "artifact")
         os.makedirs(self.artifact_dir, exist_ok=True)
-        self.ledger = Ledger(self.project_dir, project_id, brief)
+        self.ledger = Ledger(self.project_dir, project_id, brief, requirements, simulate_client)
         # If this project already existed on disk (reloaded after a server
         # restart — see CompanyRuntime._reload_projects_from_disk), the
         # ledger's own __init__ already pulled in the real brief/team_shape
         # from tasks.json; mirror that here rather than trusting the
-        # possibly-stale `brief` argument.
+        # possibly-stale `brief`/`requirements` arguments.
         self.brief = self.ledger.brief
+        self.requirements = self.ledger.requirements
+        self.simulate_client = self.ledger.simulate_client
+        self._last_final_summary = ""
         self._task_done_events: dict[str, asyncio.Event] = {}
         self.team_shape: dict = self.ledger.team_shape
+        # Discovery round (P1) — set() when the client answers or explicitly
+        # skips; _run_inner awaits this only if the Account Manager actually
+        # asked something (see _maybe_run_discovery). Always created so the
+        # answers endpoint can safely call it even if discovery hasn't
+        # started yet (a no-op in that case — nothing is awaiting it).
+        self._discovery_event = asyncio.Event()
+        # Proposal sign-off (P2) — same pattern as discovery: always
+        # created so the endpoint can safely reference it, only actually
+        # awaited from inside _maybe_await_proposal_approval.
+        self._proposal_event = asyncio.Event()
+        self._proposal_action: Optional[str] = None
+        self._proposal_feedback: str = ""
         # Live tool-call steps per task, most-recent attempt only — reset at
         # the start of each attempt, read by the task detail endpoint while
         # a task is in_progress, and folded into the attempt's permanent
@@ -69,6 +108,11 @@ class Project:
         # a plain instance attribute would reset to 0 for reloaded
         # historical projects despite real money having been spent.
         return self.ledger.total_cost
+
+    def _client_label(self) -> str:
+        """Every chat/decision attributed to 'the client' uses this, so a
+        transcript never blurs a simulated answer with a real human's."""
+        return "the client (simulated)" if self.simulate_client else "the client"
 
     async def _call(
         self, instance, task_id: Optional[str], prompt: str, fallback: dict,
@@ -198,14 +242,173 @@ class Project:
 
         await asyncio.gather(*(self._execute_task(t) for t in pending_tasks), return_exceptions=True)
         await self._finalize()
+        if self.simulate_client:
+            await self._maybe_simulate_client_followup()
+
+    async def _maybe_run_discovery(self):
+        if "discovery_qa" in self.requirements:
+            # Already went through discovery in an earlier attempt at this
+            # same project (e.g. resumed after an interruption mid-discovery)
+            # — don't ask the client twice for the same project.
+            return
+        am = await self.scheduler.request_employee("account_manager", self.project_id, "discovery")
+        discovery = await self._call(
+            am, None, company_prompts.account_manager_discovery_prompt(self.brief, self.requirements),
+            fallback={"questions": []}, to_display=self._client_label(),
+        )
+        self.scheduler.release_employee(am)
+
+        questions = [q for q in discovery.get("questions", []) if q][:4]
+        if not questions:
+            return
+
+        am_display = display_name("account_manager", am.instance_id)
+        await self.ledger.set_discovery_questions(questions)
+        await self.ledger.set_status("awaiting_client")
+        questions_text = " ".join(f"({i + 1}) {q}" for i, q in enumerate(questions))
+        await emit(
+            self.project_id, "discovery_questions", payload={
+                "questions": questions, "from_display": am_display, "to_display": self._client_label(),
+            },
+        )
+        await self.ledger.record_chat(
+            "decision", am_display, self._client_label(),
+            f"Before the team gets started, a few quick questions: {questions_text}",
+        )
+        if self.simulate_client:
+            await self._simulate_client_discovery_answers(questions, am_display)
+        else:
+            await self._discovery_event.wait()
+        await self.ledger.set_status("kickoff")
+
+    async def _simulate_client_discovery_answers(self, questions: list[str], am_display: str):
+        result = await self._call(
+            CLIENT_AGENT, None, company_prompts.client_agent_answer_prompt(self.brief, self.requirements, questions),
+            fallback={"answers": []}, to_display=am_display,
+        )
+        answers = result.get("answers", [])
+        await self.provide_discovery_answers(answers, skip=not answers)
+
+    async def provide_discovery_answers(self, answers: list[str], skip: bool):
+        """Called either by the API (a real human's answer) or by
+        `_simulate_client_discovery_answers` (the Client Agent's answer) —
+        both paths converge here so the requirements-merging and event
+        unblock only need to exist once. Folds real answers into
+        `requirements` (persisted — every downstream prompt already renders
+        whatever's in there, see company/prompts.py format_requirements)
+        and unblocks `_maybe_run_discovery`'s wait."""
+        answered = [
+            f"Q: {q} A: {a}" for q, a in zip(self.ledger.discovery_questions, answers) if a and a.strip()
+        ]
+        am_display = display_name("account_manager")
+        client_label = self._client_label()
+        if not skip and answered:
+            self.requirements = {**self.requirements, "discovery_qa": "; ".join(answered)}
+            await self.ledger.set_requirements(self.requirements)
+            await self.ledger.set_discovery_answers(answers)
+            await self.ledger.record_chat("message", client_label, am_display, "Answered: " + "; ".join(answered))
+        else:
+            await self.ledger.record_chat("message", client_label, am_display, "Skipped — proceeding without further detail.")
+        self._discovery_event.set()
+
+    async def _maybe_await_proposal_approval(self, team_shape: dict, architecture_note: str, tasks: list) -> list:
+        """Pauses before any building starts so the client can review the
+        plan (task list, team shape, architecture) and either approve or
+        request one bounded revision — a real SOW/estimate sign-off, not
+        just a formality. Self-healing applies here too: a client who
+        never responds doesn't leave the project stuck forever (see
+        PROPOSAL_APPROVAL_TIMEOUT_S)."""
+        dm_display = display_name("delivery_manager")
+        client_label = self._client_label()
+        await self.ledger.set_status("awaiting_approval")
+        await emit(
+            self.project_id, "proposal_ready", payload={
+                "architecture_note": architecture_note, "task_count": len(tasks),
+                "from_display": dm_display, "to_display": client_label,
+            },
+        )
+        await self.ledger.record_chat(
+            "decision", dm_display, client_label,
+            f"Proposal ready — {len(tasks)} task(s) planned. {architecture_note} Please review and approve, or request one revision.",
+        )
+
+        if self.simulate_client:
+            await self._simulate_client_proposal_decision(architecture_note, len(tasks), dm_display)
+        else:
+            try:
+                await asyncio.wait_for(self._proposal_event.wait(), timeout=PROPOSAL_APPROVAL_TIMEOUT_S)
+            except asyncio.TimeoutError:
+                await self.ledger.record_chat(
+                    "decision", display_name("ceo"), "the team",
+                    "No response from the client within the review window — proceeding with the proposed plan.",
+                )
+                await self.ledger.set_status("executing")
+                return tasks
+
+        if self._proposal_action != "revise" or not self._proposal_feedback:
+            await self.ledger.record_chat("message", client_label, dm_display, "Approved — let's build.")
+            await self.ledger.set_status("executing")
+            return tasks
+
+        # One bounded revision — a fresh full decomposition addressing the
+        # feedback, not a second approval round (kept bounded on purpose).
+        await self.ledger.record_chat("message", client_label, dm_display, f"Requested a revision: {self._proposal_feedback}")
+        dm = await self.scheduler.request_employee("delivery_manager", self.project_id, "revise")
+        revised = await self._call(
+            dm, None, company_prompts.delivery_manager_decompose_prompt(
+                self.brief, team_shape, architecture_note, self.requirements,
+                revision_feedback=self._proposal_feedback,
+                previous_tasks=[{"title": t.title, "owner": t.owner} for t in tasks],
+            ),
+            fallback={"tasks": []}, to_display="the team",
+        )
+        self.scheduler.release_employee(dm)
+
+        new_task_dicts = revised.get("tasks") or []
+        if new_task_dicts:
+            tasks = [
+                Task(id=t["id"], title=t["title"], owner=t["owner"], depends_on=t.get("depends_on", []))
+                for t in new_task_dicts
+            ]
+            await self.ledger.replace_tasks(tasks)
+            self._task_done_events = {t.id: asyncio.Event() for t in tasks}
+            for t in tasks:
+                await emit(self.project_id, "task_status", task_id=t.id, payload={"status": "pending", "owner": t.owner, "title": t.title, "depends_on": t.depends_on})
+            await self.ledger.record_decision("Delivery Manager (revision)", f"Revised plan per client feedback: {self._proposal_feedback}")
+        await self.ledger.set_status("executing")
+        return tasks
+
+    async def provide_proposal_decision(self, action: str, feedback: str = ""):
+        """Called either by the API (a real human's decision) or by
+        `_simulate_client_proposal_decision` (the Client Agent's decision)
+        — sets the shared fields `_maybe_await_proposal_approval` branches
+        on regardless of which path produced them."""
+        self._proposal_action = action
+        self._proposal_feedback = feedback
+        self._proposal_event.set()
+
+    async def _simulate_client_proposal_decision(self, architecture_note: str, task_count: int, dm_display: str):
+        result = await self._call(
+            CLIENT_AGENT, None, company_prompts.client_agent_review_proposal_prompt(
+                self.brief, self.requirements, architecture_note, task_count,
+            ),
+            fallback={"action": "approve", "feedback": ""}, to_display=dm_display,
+        )
+        await self.provide_proposal_decision(result.get("action", "approve"), result.get("feedback", ""))
 
     async def _run_inner(self):
+        # 0. Discovery round (P1) — the one deliberate human-in-the-loop
+        # point in the whole pipeline: a real client should get to clarify
+        # an ambiguous ask before the team commits to a shape, unlike the
+        # build/QA loop below which is intentionally fully autonomous.
+        await self._maybe_run_discovery()
+
         # 1. CEO kickoff — a shared, cap=1 resource, so kickoffs across
         # concurrent projects naturally serialize (one CEO can't think about
         # two things at once) while engineering work below parallelizes.
         ceo = await self.scheduler.request_employee("ceo", self.project_id, "kickoff")
         kickoff = await self._call(
-            ceo, None, company_prompts.ceo_kickoff_prompt(self.brief),
+            ceo, None, company_prompts.ceo_kickoff_prompt(self.brief, self.requirements),
             fallback={
                 "team_shape": {"frontend_dev": True, "backend_dev": False, "qa": True, "ui_ux_designer": False},
                 "reason": "defaulted to frontend+QA only after an unparseable CEO response",
@@ -230,7 +433,7 @@ class Project:
         # per user feedback that the two shouldn't be merged.
         architect = await self.scheduler.request_employee("architect", self.project_id, "blueprint")
         blueprint = await self._call(
-            architect, None, company_prompts.architect_blueprint_prompt(self.brief, kickoff["team_shape"]),
+            architect, None, company_prompts.architect_blueprint_prompt(self.brief, kickoff["team_shape"], self.requirements),
             fallback={"architecture_note": "No blueprint available — proceeding with Delivery Manager's judgment.", "key_decisions": []},
             to_display=display_name("delivery_manager"),
         )
@@ -239,6 +442,7 @@ class Project:
         await self.ledger.record_decision("Architect (blueprint)", blueprint["architecture_note"])
         # Same reasoning as the kickoff above — agent_finished already
         # carries this conversationally, no separate decision message needed.
+        await self.ledger.set_architecture_note(blueprint["architecture_note"])
 
         # 3. Delivery Manager decomposition — retry if it comes back with a
         # well-formed but EMPTY task list. This is a real failure mode
@@ -251,7 +455,7 @@ class Project:
         for _decompose_attempt in range(3):
             dm = await self.scheduler.request_employee("delivery_manager", self.project_id, "decompose")
             decomposition = await self._call(
-                dm, None, company_prompts.delivery_manager_decompose_prompt(self.brief, kickoff["team_shape"], blueprint["architecture_note"]),
+                dm, None, company_prompts.delivery_manager_decompose_prompt(self.brief, kickoff["team_shape"], blueprint["architecture_note"], self.requirements),
                 fallback={"tasks": []},
                 to_display="the team",
             )
@@ -274,9 +478,18 @@ class Project:
         ]
         await self.ledger.add_tasks(tasks)
         self._task_done_events = {t.id: asyncio.Event() for t in tasks}
-        await self.ledger.set_status("executing")
         for t in tasks:
             await emit(self.project_id, "task_status", task_id=t.id, payload={"status": "pending", "owner": t.owner, "title": t.title, "depends_on": t.depends_on})
+
+        # 3.5 Proposal sign-off (P2) — a real SOW/estimate approval step,
+        # the second (and last) deliberate human-in-the-loop pause. Only
+        # meaningful if there's actually a plan to review.
+        if tasks:
+            tasks = await self._maybe_await_proposal_approval(
+                kickoff["team_shape"], blueprint["architecture_note"], tasks,
+            )
+        else:
+            await self.ledger.set_status("executing")
 
         # 4. Execute all tasks — dependency-ordered, scheduled against the
         # SHARED company pool (this is what lets a 2nd project's tasks
@@ -285,6 +498,8 @@ class Project:
 
         # 5. CEO final approval
         await self._finalize()
+        if self.simulate_client:
+            await self._maybe_simulate_client_followup()
 
     async def _finalize(self):
         ceo2 = await self.scheduler.request_employee("ceo", self.project_id, "final-approval")
@@ -292,19 +507,104 @@ class Project:
         final = await self._call(
             ceo2, None, role_prompts.ceo_final_summary_prompt(self.brief, summary_lines, self.total_cost),
             fallback={"approved": True, "summary": "Final CEO summary was unparseable; see decisions.md and tasks.json for raw results."},
-            to_display="the client",
+            to_display=self._client_label(),
         )
         self.scheduler.release_employee(ceo2)
 
+        self._last_final_summary = final["summary"]
         await self.ledger.record_decision("CEO (final approval)", final["summary"])
         await self.ledger.set_status("done")
         await emit(
             self.project_id, "run_complete",
             payload={
                 "approved": final["approved"], "summary": final["summary"], "total_cost_usd": self.total_cost,
-                "from_display": display_name("ceo"), "to_display": "the client",
+                "from_display": display_name("ceo"), "to_display": self._client_label(),
             },
         )
+
+    async def _maybe_simulate_client_followup(self):
+        """P3 stretch: after a delivery, a simulated client can proactively
+        ask for exactly ONE follow-up change — bounded the same way every
+        other self-serve loop here is bounded, so it can't spiral into
+        asking forever. Deliberately only called from the top-level
+        _run_inner/_resume_inner completion, never from inside
+        request_change itself, so a follow-up's OWN completion doesn't
+        trigger a second follow-up."""
+        result = await self._call(
+            CLIENT_AGENT, None, company_prompts.client_agent_followup_prompt(
+                self.brief, self.requirements, self._last_final_summary,
+            ),
+            fallback={"wants_change": False, "change_request": ""}, to_display=display_name("ceo"),
+        )
+        if result.get("wants_change") and result.get("change_request"):
+            await self.request_change(result["change_request"], initiator_display=self._client_label())
+
+    async def request_change(self, request_text: str, initiator_display: Optional[str] = None) -> bool:
+        """P3 — modify an already-delivered project. Scoped deliberately to
+        `done`/`interrupted` projects: a project that's actively mid-build
+        right now has a fixed `asyncio.gather` already running over its
+        current task list, so mutating it live is a real engineering risk
+        for a narrow case a real client wouldn't hit anyway (you don't
+        interrupt an engineer mid-task with a scope change — you queue it
+        for after). Every change request is permanently recorded on this
+        project's own ledger (`change_requests`), not just acted on and
+        forgotten — exactly the "context stored to that particular project"
+        this feature exists for."""
+        if self.ledger.status not in ("done", "interrupted"):
+            return False
+
+        initiator_display = initiator_display or "the client"
+        dm_display = display_name("delivery_manager")
+        await self.ledger.record_chat("decision", initiator_display, dm_display, f"Change request: {request_text}")
+
+        dm = await self.scheduler.request_employee("delivery_manager", self.project_id, "change-request")
+        existing_tasks_summary = "\n".join(f"- {t.title} ({t.owner}): {t.status}" for t in self.ledger.tasks.values())
+        decomposition = await self._call(
+            dm, None, company_prompts.change_request_decompose_prompt(
+                self.brief, self.ledger.architecture_note, existing_tasks_summary, request_text, self.requirements,
+            ),
+            fallback={"tasks": []}, to_display="the team",
+        )
+        self.scheduler.release_employee(dm)
+
+        new_task_dicts = decomposition.get("tasks") or []
+        if not new_task_dicts:
+            no_tasks_text = f"Couldn't turn the change request into buildable tasks: {request_text!r}. No changes made."
+            await self.ledger.record_decision("System (change request)", no_tasks_text)
+            await self.ledger.record_chat("decision", display_name("ceo"), initiator_display, no_tasks_text)
+            return False
+
+        # Remap any id that collides with an existing (already-built) task
+        # — the DM is told to avoid this, but a model can still slip.
+        existing_ids = set(self.ledger.tasks.keys())
+        new_tasks = []
+        counter = 1
+        for t in new_task_dicts:
+            tid = t["id"]
+            while tid in existing_ids:
+                tid = f"cr_{counter}"
+                counter += 1
+            existing_ids.add(tid)
+            new_tasks.append(Task(id=tid, title=t["title"], owner=t["owner"], depends_on=t.get("depends_on", [])))
+
+        await self.ledger.add_tasks(new_tasks)
+        for t in new_tasks:
+            self._task_done_events[t.id] = asyncio.Event()
+        await self.ledger.add_change_request(request_text, [t.id for t in new_tasks])
+        await self.ledger.record_decision("Delivery Manager (change request)", f"New task(s) for change request {request_text!r}: {[t.id for t in new_tasks]}")
+        await self.ledger.set_status("executing")
+        await emit(
+            self.project_id, "change_request_started", payload={
+                "request": request_text, "task_count": len(new_tasks),
+                "from_display": initiator_display, "to_display": dm_display,
+            },
+        )
+        for t in new_tasks:
+            await emit(self.project_id, "task_status", task_id=t.id, payload={"status": "pending", "owner": t.owner, "title": t.title, "depends_on": t.depends_on})
+
+        await asyncio.gather(*(self._execute_task(t) for t in new_tasks), return_exceptions=True)
+        await self._finalize()
+        return True
 
     async def _execute_task(self, task: Task):
         try:
@@ -333,9 +633,40 @@ class Project:
             await emit(self.project_id, "task_status", task_id=task.id, payload={"status": "dropped", "error": str(e)})
             self._task_done_events[task.id].set()
 
+    def _budget_exceeded(self) -> bool:
+        """P4 — best-effort enforcement of the optional P0 budget_ceiling
+        field (free text, e.g. "$2 API-equivalent") against real accrued
+        cost. Unparseable or absent ceiling just means no enforcement,
+        never a crash — this is a soft guardrail, not a hard contract."""
+        ceiling_text = (self.requirements or {}).get("budget_ceiling")
+        if not ceiling_text:
+            return False
+        match = re.search(r"(\d+(?:\.\d+)?)", ceiling_text)
+        if not match:
+            return False
+        return self.total_cost >= float(match.group(1))
+
     async def _execute_task_inner(self, task: Task):
         for dep_id in task.depends_on:
             await self._task_done_events[dep_id].wait()
+
+        if self._budget_exceeded():
+            # Checked at the start of each NEW task, not mid-attempt — a
+            # task already in flight finishes normally, only tasks that
+            # haven't started yet get descoped, same spirit as the
+            # existing "drop from scope" self-healing path (a documented
+            # CEO decision, not a failure state).
+            drop_text = f"Skipping '{task.title}' — budget ceiling reached (${self.total_cost:.4f} spent so far)."
+            await self.ledger.update_task(task.id, status="dropped")
+            await self.ledger.record_decision("CEO (budget ceiling)", drop_text)
+            await emit(
+                self.project_id, "decision", agent="ceo", task_id=task.id,
+                payload={"text": drop_text, "from_display": display_name("ceo"), "to_display": "the team"},
+            )
+            await self.ledger.record_chat("decision", display_name("ceo"), "the team", drop_text, task.id)
+            await emit(self.project_id, "task_status", task_id=task.id, payload={"status": "dropped", "error": "budget ceiling reached"})
+            self._task_done_events[task.id].set()
+            return
 
         feedback = None
         for attempt in range(1, MAX_QA_ATTEMPTS + 1):

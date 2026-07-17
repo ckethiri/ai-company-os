@@ -6,6 +6,7 @@ asyncio.Lock since all access happens within one event loop.
 """
 import json
 import os
+import time
 from dataclasses import dataclass, field, asdict
 from typing import Optional
 import asyncio
@@ -26,12 +27,40 @@ class Task:
 
 
 class Ledger:
-    def __init__(self, run_dir: str, run_id: str, brief: str):
+    def __init__(self, run_dir: str, run_id: str, brief: str, requirements: Optional[dict] = None, simulate_client: bool = False):
         self.run_dir = run_dir
         self.run_id = run_id
         self.brief = brief
+        # Client Agent (P2 follow-up) — when true, every pause that would
+        # otherwise wait on a real human (discovery answers, proposal
+        # approval, and one proactive post-delivery follow-up) is instead
+        # answered by an AI playing the client, grounded in this project's
+        # own brief/requirements. Set once at submission, never changes.
+        self.simulate_client: bool = simulate_client
+        # Structured intake (P0) — optional fields the client filled in
+        # beyond the free-text brief (target audience, must-haves,
+        # out-of-scope, design notes, deadline, budget ceiling). Kept as a
+        # loose dict rather than named fields so new intake fields don't
+        # require a schema migration — every prompt site that renders this
+        # tolerates missing/extra keys (see company/prompts.py).
+        self.requirements: dict = requirements or {}
         self.status = "kickoff"
+        # Discovery round (P1) — questions the Account Manager asked before
+        # kickoff, and the client's answers (parallel lists, index-aligned;
+        # answers may be shorter than questions if the client skipped some).
+        self.discovery_questions: list[str] = []
+        self.discovery_answers: list[str] = []
         self.team_shape: dict = {}
+        # Persisted so a change request (P3), possibly issued in a later
+        # server process after a restart, can reference the real technical
+        # approach instead of re-deriving it — previously this only lived
+        # in a local variable inside _run_inner and decisions.md prose.
+        self.architecture_note: str = ""
+        # Change requests (P3) — permanent, append-only record of every
+        # post-delivery change a client asked for on THIS project, and
+        # which new task ids were spawned to address it. This is the
+        # "context stored to that particular project" the feature exists for.
+        self.change_requests: list[dict] = []
         self.tasks: dict[str, Task] = {}
         self.chat: list[dict] = []
         self.total_cost: float = 0.0
@@ -63,6 +92,12 @@ class Ledger:
             with open(self._tasks_path) as f:
                 saved = json.load(f)
             self.brief = saved.get("brief", brief)
+            self.requirements = saved.get("requirements", self.requirements)
+            self.discovery_questions = saved.get("discovery_questions", [])
+            self.discovery_answers = saved.get("discovery_answers", [])
+            self.architecture_note = saved.get("architecture_note", "")
+            self.change_requests = saved.get("change_requests", [])
+            self.simulate_client = saved.get("simulate_client", self.simulate_client)
             self.status = saved.get("status", "kickoff")
             self.team_shape = saved.get("team_shape", {})
             self.total_cost = saved.get("total_cost_usd", 0.0)
@@ -84,10 +119,44 @@ class Ledger:
             self.team_shape = shape
             self._flush()
 
+    async def set_requirements(self, requirements: dict):
+        async with self._lock:
+            self.requirements = requirements
+            self._flush()
+
+    async def set_discovery_questions(self, questions: list[str]):
+        async with self._lock:
+            self.discovery_questions = questions
+            self._flush()
+
+    async def set_discovery_answers(self, answers: list[str]):
+        async with self._lock:
+            self.discovery_answers = answers
+            self._flush()
+
+    async def set_architecture_note(self, note: str):
+        async with self._lock:
+            self.architecture_note = note
+            self._flush()
+
+    async def add_change_request(self, request: str, task_ids: list[str]):
+        async with self._lock:
+            self.change_requests.append({"request": request, "task_ids": task_ids, "requested_at": time.time()})
+            self._flush()
+
     async def add_tasks(self, tasks: list[Task]):
         async with self._lock:
             for t in tasks:
                 self.tasks[t.id] = t
+            self._flush()
+
+    async def replace_tasks(self, tasks: list[Task]):
+        """Wholesale-replaces the task list (P2's one bounded proposal
+        revision) — unlike `add_tasks`, this drops whatever was there
+        before, which is only safe to call before any task has actually
+        started (nothing has history to lose yet)."""
+        async with self._lock:
+            self.tasks = {t.id: t for t in tasks}
             self._flush()
 
     async def update_task(self, task_id: str, **fields):
@@ -134,6 +203,12 @@ class Ledger:
         payload = {
             "run_id": self.run_id,
             "brief": self.brief,
+            "requirements": self.requirements,
+            "discovery_questions": self.discovery_questions,
+            "discovery_answers": self.discovery_answers,
+            "architecture_note": self.architecture_note,
+            "change_requests": self.change_requests,
+            "simulate_client": self.simulate_client,
             "status": self.status,
             "team_shape": self.team_shape,
             "total_cost_usd": self.total_cost,
@@ -146,6 +221,12 @@ class Ledger:
         return {
             "run_id": self.run_id,
             "brief": self.brief,
+            "requirements": self.requirements,
+            "discovery_questions": self.discovery_questions,
+            "discovery_answers": self.discovery_answers,
+            "architecture_note": self.architecture_note,
+            "change_requests": self.change_requests,
+            "simulate_client": self.simulate_client,
             "status": self.status,
             "team_shape": self.team_shape,
             "total_cost_usd": self.total_cost,

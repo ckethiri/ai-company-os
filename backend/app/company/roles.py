@@ -31,6 +31,7 @@ ROLE_POOLS: dict[str, RolePoolConfig] = {
     "delivery_manager": RolePoolConfig(model="sonnet", full_time=1, cap=1, display_name="Delivery Manager"),
     "chief_of_staff": RolePoolConfig(model="haiku", full_time=1, cap=1, display_name="Chief of Staff"),
     "hr": RolePoolConfig(model="haiku", full_time=1, cap=1, display_name="HR"),
+    "account_manager": RolePoolConfig(model="sonnet", full_time=1, cap=1, display_name="Account Manager"),
     "frontend_dev": RolePoolConfig(model="sonnet", full_time=2, cap=4, display_name="Frontend Developer"),
     "backend_dev": RolePoolConfig(model="sonnet", full_time=2, cap=4, display_name="Backend Developer"),
     "qa": RolePoolConfig(model="sonnet", full_time=1, cap=3, display_name="QA / Reviewer"),

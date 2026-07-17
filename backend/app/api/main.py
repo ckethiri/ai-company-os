@@ -4,6 +4,7 @@ it only starts/observes Run instances from app.orchestrator.engine.
 """
 import asyncio
 import os
+from typing import Optional
 
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
@@ -34,6 +35,35 @@ _active_runs: dict[str, Run] = {}
 
 class BriefRequest(BaseModel):
     brief: str
+
+
+class ProjectRequest(BriefRequest):
+    # Structured intake (P0) — every field optional so a bare one-line
+    # brief still works exactly as before; anything filled in gets
+    # rendered into the CEO/Architect/Delivery Manager prompts (see
+    # app/company/prompts.py format_requirements).
+    target_audience: Optional[str] = None
+    must_haves: Optional[str] = None
+    out_of_scope: Optional[str] = None
+    design_notes: Optional[str] = None
+    deadline: Optional[str] = None
+    budget_ceiling: Optional[str] = None
+    # Client Agent — when true, an AI plays the client for every pause
+    # point (discovery answers, proposal approval, one proactive
+    # post-delivery follow-up) instead of waiting for a real human.
+    simulate_client: bool = False
+
+    def requirements_dict(self) -> dict:
+        return {
+            k: v for k, v in {
+                "target_audience": self.target_audience,
+                "must_haves": self.must_haves,
+                "out_of_scope": self.out_of_scope,
+                "design_notes": self.design_notes,
+                "deadline": self.deadline,
+                "budget_ceiling": self.budget_ceiling,
+            }.items() if v
+        }
 
 
 async def _run_and_report_failure(run: Run):
@@ -113,9 +143,59 @@ app.mount(
 # --- Company model (Phase 6+): one shared roster, multiple projects ---
 
 @app.post("/company/projects")
-async def create_project(req: BriefRequest):
-    project_id = runtime.submit_project(req.brief)
+async def create_project(req: ProjectRequest):
+    project_id = runtime.submit_project(req.brief, req.requirements_dict(), req.simulate_client)
     return {"project_id": project_id}
+
+
+class DiscoveryAnswersRequest(BaseModel):
+    answers: list[str] = []
+    skip: bool = False
+
+
+@app.post("/company/projects/{project_id}/answers")
+async def submit_discovery_answers(project_id: str, req: DiscoveryAnswersRequest):
+    project = runtime.projects.get(project_id)
+    if not project:
+        raise HTTPException(404, "unknown project_id")
+    if project.ledger.status != "awaiting_client":
+        raise HTTPException(409, "project is not awaiting client input")
+    await project.provide_discovery_answers(req.answers, req.skip)
+    return {"ok": True}
+
+
+class ProposalDecisionRequest(BaseModel):
+    action: str  # "approve" | "revise"
+    feedback: str = ""
+
+
+@app.post("/company/projects/{project_id}/proposal")
+async def submit_proposal_decision(project_id: str, req: ProposalDecisionRequest):
+    project = runtime.projects.get(project_id)
+    if not project:
+        raise HTTPException(404, "unknown project_id")
+    if project.ledger.status != "awaiting_approval":
+        raise HTTPException(409, "project is not awaiting proposal approval")
+    if req.action not in ("approve", "revise"):
+        raise HTTPException(422, "action must be 'approve' or 'revise'")
+    await project.provide_proposal_decision(req.action, req.feedback)
+    return {"ok": True}
+
+
+class ChangeRequestBody(BaseModel):
+    request: str
+
+
+@app.post("/company/projects/{project_id}/change-request")
+async def submit_change_request(project_id: str, req: ChangeRequestBody):
+    if project_id not in runtime.projects:
+        raise HTTPException(404, "unknown project_id")
+    if not req.request.strip():
+        raise HTTPException(422, "request must not be empty")
+    accepted = runtime.request_change(project_id, req.request)
+    if not accepted:
+        raise HTTPException(409, "project must be done or interrupted to request a change — it's still actively building")
+    return {"accepted": True}
 
 
 @app.post("/company/projects/{project_id}/resume")
@@ -147,6 +227,7 @@ async def list_projects():
                 "brief": project.brief,
                 "status": project.ledger.status,
                 "total_cost_usd": project.total_cost,
+                "simulate_client": project.simulate_client,
             }
             for pid, project in runtime.projects.items()
         ]
